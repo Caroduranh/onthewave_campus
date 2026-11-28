@@ -189,16 +189,23 @@ const CONFIG = {
 'use strict';
 const DEMO = !CONFIG.SUPABASE_URL || new URLSearchParams(location.search).has('demo');
 const MAX_MB = 50;
+/* ---------------- idioma: estudiantes ven el campus en su idioma (es/en); las profes siempre en español ---------------- */
+const LANG_PREF = (() => { try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'es') localStorage.setItem('otw-lang', q); return localStorage.getItem('otw-lang'); } catch (e) { return null; } })();
+const BROWSER_ES = (() => { const l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'es').toLowerCase(); return l.indexOf('es') === 0; })();
+const EN = () => { let t = false; try { t = S.profile?.role === 'teacher'; } catch (e) {} return !t && (LANG_PREF ? LANG_PREF === 'en' : !BROWSER_ES); };
+const T = (es, en) => EN() ? en : es;
+const LOC = () => EN() ? 'en-US' : 'es';
+const clsTitle = t => EN() ? String(t || '').replace(/^Clase(\s|$)/, 'Class$1').replace(/\bSemana (\d+)/g, 'Week $1').replace(/\bEjercicio(s?)\b/g, 'Exercise$1') : t;
 const COLORS = ['#C8202A','#D6B16A','#F6EFE2','#22d3ee','#a78bfa','#34d399','#fb923c','#60a5fa'];
 
 /* ---------------- utilidades ---------------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmtText = s => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g, '<br>');
-const fmtDate = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('es', {weekday:'short', day:'numeric', month:'short'}) : '';
-const fmtWhen = ts => new Date(ts).toLocaleString('es', {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'});
+const fmtDate = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString(LOC(), {weekday:'short', day:'numeric', month:'short'}) : '';
+const fmtWhen = ts => new Date(ts).toLocaleString(LOC(), {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'});
 const ytIds = s => [...new Set([...String(s || '').matchAll(/(?:youtube\.com\/(?:watch\?\S*?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/g)].map(m => m[1]))];
-const ytEmbed = id => `<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="Video de YouTube" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+const ytEmbed = id => `<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="YouTube video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
 const normCode = c => { c = String(c || '').toUpperCase().replace(/\s+/g, ''); return /^[A-Z0-9]{6}$/.test(c) ? 'OTW-' + c : c; };
 const coverUrl = u => esc(encodeURI(String(u || '').trim()).replace(/'/g, '%27'));
 const coverDiv = (u, cls) => u ? `<div class="${cls}" style="background-image:url('${coverUrl(u)}')"></div>` : '';
@@ -218,9 +225,10 @@ async function staffList(){
 }
 const teacherName = e => e ? ((STAFF || []).find(s => s.email === e)?.name || e.split('@')[0]) : 'Sin profe';
 const teacherColor = e => { const i = (STAFF || []).findIndex(s => s.email === e); return i < 0 ? '#6b7280' : TCOLORS[i % TCOLORS.length]; };
-const ATT = {present: 'Presente', late: 'Tarde', absent: 'Ausente', excused: 'Excusa'};
-const fmtSession = ts => { const d = new Date(ts), t = d.toLocaleDateString('es', {weekday: 'long', day: 'numeric', month: 'long'}) + ' · ' + d.toLocaleTimeString('es', {hour: 'numeric', minute: '2-digit'}); return t.charAt(0).toUpperCase() + t.slice(1); };
-const dateChip = ts => { const d = new Date(ts); return `<div class="date-chip"><span>${d.toLocaleDateString('es', {month: 'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString('es', {weekday: 'short'})}</span></div>`; };
+const ATT_ES = {present: 'Presente', late: 'Tarde', absent: 'Ausente', excused: 'Excusa'}, ATT_EN = {present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused'};
+const ATT = new Proxy({}, {get: (o, k) => (EN() ? ATT_EN : ATT_ES)[k], ownKeys: () => Reflect.ownKeys(ATT_ES), getOwnPropertyDescriptor: (o, k) => ({enumerable: true, configurable: true, value: ATT_ES[k]})});
+const fmtSession = ts => { const d = new Date(ts), t = d.toLocaleDateString(LOC(), {weekday: 'long', day: 'numeric', month: 'long'}) + ' · ' + d.toLocaleTimeString(LOC(), {hour: 'numeric', minute: '2-digit'}); return t.charAt(0).toUpperCase() + t.slice(1); };
+const dateChip = ts => { const d = new Date(ts); return `<div class="date-chip"><span>${d.toLocaleDateString(LOC(), {month: 'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(LOC(), {weekday: 'short'})}</span></div>`; };
 const pad2 = n => String(n).padStart(2, '0');
 const localDate = d => `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 const localTime = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -231,12 +239,12 @@ const groupBy = (arr, fn) => arr.reduce((m, x) => { const k = fn(x); (m[k] = m[k
 function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
 function errMsg(e){
   const m = (e && (e.message || e.error_description)) || String(e);
-  if (/OTW_INVALID_CODE|Database error saving new user/i.test(m)) return 'Necesitas un código de inscripción válido. Pídeselo a tu profe.';
-  if (/Invalid login/i.test(m)) return 'Email o contraseña incorrectos.';
-  if (/Email not confirmed/i.test(m)) return 'Primero confirma tu email (revisa tu bandeja de entrada).';
-  if (/already registered/i.test(m)) return 'Ese email ya tiene cuenta. Inicia sesión.';
-  if (/Password should be/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres.';
-  if (/exceeded the maximum allowed size|too large/i.test(m)) return `El archivo supera ${MAX_MB} MB.`;
+  if (/OTW_INVALID_CODE|Database error saving new user/i.test(m)) return T('Necesitas un código de inscripción válido. Pídeselo a tu profe.', 'You need a valid enrollment code. Ask your teacher for it.');
+  if (/Invalid login/i.test(m)) return T('Email o contraseña incorrectos.', 'Wrong email or password.');
+  if (/Email not confirmed/i.test(m)) return T('Primero confirma tu email (revisa tu bandeja de entrada).', 'Please confirm your email first (check your inbox).');
+  if (/already registered/i.test(m)) return T('Ese email ya tiene cuenta. Inicia sesión.', 'That email already has an account. Please log in.');
+  if (/Password should be/i.test(m)) return T('La contraseña debe tener al menos 6 caracteres.', 'Your password must be at least 6 characters.');
+  if (/exceeded the maximum allowed size|too large/i.test(m)) return T(`El archivo supera ${MAX_MB} MB.`, `The file is larger than ${MAX_MB} MB.`);
   return m;
 }
 
@@ -450,8 +458,8 @@ async function render(){
   if (!S.user) { app.innerHTML = authView(); bindAuth(); return; }
   if (S.recovery) { app.innerHTML = shell(recoveryView()); bindRecovery(); return; }
   if (S.user.user_metadata?.needs_password) { app.innerHTML = shell(welcomeView()); bindWelcome(); return; }
-  if (!S.profile) { app.innerHTML = shell(`<div class="empty">No encontramos tu perfil. Si acabas de configurar la base de datos, cierra sesión y vuelve a registrarte.</div>`); bindShell(); return; }
-  app.innerHTML = shell(`<p class="note" style="margin-top:24px">Cargando…</p>`); bindShell();
+  if (!S.profile) { app.innerHTML = shell(`<div class="empty">${T('No encontramos tu perfil. Si acabas de configurar la base de datos, cierra sesión y vuelve a registrarte.', 'We couldn’t find your profile. Please log out and sign up again.')}</div>`); bindShell(); return; }
+  app.innerHTML = shell(`<p class="note" style="margin-top:24px">${T('Cargando…', 'Loading…')}</p>`); bindShell();
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   let html;
   try {
@@ -464,9 +472,10 @@ async function render(){
     else                                       html = isTeacher() ? await teacherHome() : await studentHome();
   } catch (e) {
     console.error(e);
-    html = `<div class="empty">No se pudo cargar esta página.<br><span class="note">${esc(errMsg(e))}</span><br><br><a href="#/">Volver al inicio</a></div>`;
+    html = `<div class="empty">${T('No se pudo cargar esta página.', 'This page couldn’t be loaded.')}<br><span class="note">${esc(errMsg(e))}</span><br><br><a href="#/">${T('Volver al inicio', 'Back to home')}</a></div>`;
   }
   if (seq !== renderSeq) return;
+  document.documentElement.lang = EN() ? 'en' : 'es';
   app.innerHTML = shell(html);
   bindShell(); bindPage();
 }
@@ -495,19 +504,19 @@ function authView(){
   return `<div class="wrap"><div class="auth">
     ${logo('big-logo')}
     <h1>On the Wave</h1>
-    <p class="sub">${m === 'signup' ? 'Crea tu cuenta de estudiante' : m === 'reset' ? 'Recupera tu contraseña' : 'Entra a tu campus'}</p>
+    <p class="sub">${m === 'signup' ? T('Crea tu cuenta de estudiante', 'Create your student account') : m === 'reset' ? T('Recupera tu contraseña', 'Reset your password') : T('Entra a tu campus', 'Log in to your campus')}</p>
     <form class="card" id="auth-form">
-      ${m === 'signup' ? `<label>Código de inscripción</label><input type="text" name="code" value="${esc(S.code)}" placeholder="OTW-XXXXXX" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px">
-        <label>Nombre completo</label><input type="text" name="name" required autocomplete="name">` : ''}
+      ${m === 'signup' ? `<label>${T('Código de inscripción', 'Enrollment code')}</label><input type="text" name="code" value="${esc(S.code)}" placeholder="OTW-XXXXXX" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px">
+        <label>${T('Nombre completo', 'Full name')}</label><input type="text" name="name" required autocomplete="name">` : ''}
       <label>Email</label><input type="email" name="email" required autocomplete="email">
-      ${m !== 'reset' ? `<label>Contraseña</label><input type="password" name="password" required minlength="6" autocomplete="${m==='signup'?'new-password':'current-password'}">` : ''}
-      ${m === 'signup' ? `<p class="note">El código te lo da tu profe al inscribirte. El campus es solo para estudiantes de On the Wave.</p>` : ''}
-      <div class="actions"><button class="btn primary" style="width:100%">${m === 'signup' ? 'Crear cuenta' : m === 'reset' ? 'Enviarme el link' : 'Entrar'}</button></div>
+      ${m !== 'reset' ? `<label>${T('Contraseña', 'Password')}</label><input type="password" name="password" required minlength="6" autocomplete="${m==='signup'?'new-password':'current-password'}">` : ''}
+      ${m === 'signup' ? `<p class="note">${T('El código te lo da tu profe al inscribirte. El campus es solo para estudiantes de On the Wave.', 'Your teacher gives you the code when you enroll. The campus is only for On the Wave students.')}</p>` : ''}
+      <div class="actions"><button class="btn primary" style="width:100%">${m === 'signup' ? T('Crear cuenta', 'Create account') : m === 'reset' ? T('Enviarme el link', 'Send me the link') : T('Entrar', 'Log in')}</button></div>
       <div class="error" id="auth-err"></div>
     </form>
     <p class="note" style="text-align:center;margin-top:14px">
-      ${m === 'login' ? `¿Tienes un código de inscripción? <a href="#" data-mode="signup">Crea tu cuenta</a><br> · <a href="#" data-mode="reset">Olvidé mi contraseña</a>`
-                      : `<a href="#" data-mode="login">Volver a iniciar sesión</a>`}
+      ${m === 'login' ? `${T('¿Tienes un código de inscripción?', 'Have an enrollment code?')} <a href="#" data-mode="signup">${T('Crea tu cuenta', 'Create your account')}</a><br> · <a href="#" data-mode="reset">${T('Olvidé mi contraseña', 'I forgot my password')}</a>`
+                      : `<a href="#" data-mode="login">${T('Volver a iniciar sesión', 'Back to log in')}</a>`}
     </p>
   </div></div>`;
 }
@@ -524,10 +533,10 @@ function bindAuth(){
         const code = normCode(f.get('code'));
         if (code && !(await api.checkJoinCode(code))) throw new Error('OTW_INVALID_CODE');
         const r = await api.signUp(email, f.get('password'), String(f.get('name')).trim(), code || undefined);
-        if (!r.session) { err.style.color = 'var(--ok)'; err.textContent = '¡Listo! Te enviamos un email para confirmar tu cuenta. Ábrelo y luego inicia sesión.'; }
+        if (!r.session) { err.style.color = 'var(--ok)'; err.textContent = T('¡Listo! Te enviamos un email para confirmar tu cuenta. Ábrelo y luego inicia sesión.', 'Done! We sent you an email to confirm your account. Open it, then log in.'); }
       } else {
         await api.resetPassword(email);
-        err.style.color = 'var(--ok)'; err.textContent = 'Si ese email tiene cuenta, te llegará un link para crear una nueva contraseña.';
+        err.style.color = 'var(--ok)'; err.textContent = T('Si ese email tiene cuenta, te llegará un link para crear una nueva contraseña.', 'If that email has an account, you’ll get a link to create a new password.');
       }
     } catch (x) { err.style.color = ''; err.textContent = errMsg(x); }
     btn.disabled = false;
@@ -535,12 +544,12 @@ function bindAuth(){
 }
 function welcomeView(){
   const course = S.user.user_metadata?.course_title;
-  return `<div class="auth" style="margin-top:4vh"><h1>¡Bienvenid@ a On the Wave!</h1>
-    <p class="sub">${course ? `Ya estás inscrit@ en <b>${esc(course)}</b>. ` : ''}Crea tu contraseña para entrar al campus cuando quieras.</p>
+  return `<div class="auth" style="margin-top:4vh"><h1>${T('¡Bienvenid@ a On the Wave!', 'Welcome to On the Wave!')}</h1>
+    <p class="sub">${course ? T(`Ya estás inscrit@ en <b>${esc(course)}</b>. `, `You’re enrolled in <b>${esc(course)}</b>. `) : ''}${T('Crea tu contraseña para entrar al campus cuando quieras.', 'Create your password to log in to the campus anytime.')}</p>
     <form class="card" id="wel-form">
-      <label>Tu nombre completo</label><input type="text" name="n" required autocomplete="name" value="${esc(S.profile?.full_name || '')}">
-      <label>Crea una contraseña</label><input type="password" name="p" minlength="6" required autocomplete="new-password">
-      <div class="actions"><button class="btn primary" style="width:100%">Entrar al campus</button></div><div class="error" id="wel-err"></div></form></div>`;
+      <label>${T('Tu nombre completo', 'Your full name')}</label><input type="text" name="n" required autocomplete="name" value="${esc(S.profile?.full_name || '')}">
+      <label>${T('Crea una contraseña', 'Create a password')}</label><input type="password" name="p" minlength="6" required autocomplete="new-password">
+      <div class="actions"><button class="btn primary" style="width:100%">${T('Entrar al campus', 'Go to the campus')}</button></div><div class="error" id="wel-err"></div></form></div>`;
 }
 function bindWelcome(){
   $('#wel-form').onsubmit = async e => {
@@ -554,24 +563,26 @@ function bindWelcome(){
   };
 }
 function recoveryView(){
-  return `<div class="auth" style="margin-top:4vh"><h1>Nueva contraseña</h1>
-    <form class="card" id="rec-form"><label>Escribe tu nueva contraseña</label><input type="password" name="p" minlength="6" required autocomplete="new-password">
-    <div class="actions"><button class="btn primary">Guardar</button></div><div class="error" id="rec-err"></div></form></div>`;
+  return `<div class="auth" style="margin-top:4vh"><h1>${T('Nueva contraseña', 'New password')}</h1>
+    <form class="card" id="rec-form"><label>${T('Escribe tu nueva contraseña', 'Type your new password')}</label><input type="password" name="p" minlength="6" required autocomplete="new-password">
+    <div class="actions"><button class="btn primary">${T('Guardar', 'Save')}</button></div><div class="error" id="rec-err"></div></form></div>`;
 }
 function bindRecovery(){
   $('#rec-form').onsubmit = async e => {
     e.preventDefault();
-    try { await api.updatePassword(new FormData(e.target).get('p')); S.recovery = false; toast('Contraseña actualizada'); location.hash = '#/'; render(); }
+    try { await api.updatePassword(new FormData(e.target).get('p')); S.recovery = false; toast(T('Contraseña actualizada', 'Password updated')); location.hash = '#/'; render(); }
     catch (x) { $('#rec-err').textContent = errMsg(x); }
   };
 }
 function profileView(){
-  return `<h1>Mi perfil</h1><p class="sub">${esc(S.profile.email)}</p>
-  <form class="card" id="name-form"><label>Nombre</label><input type="text" name="n" value="${esc(S.profile.full_name)}" required>
-    <div class="actions"><button class="btn primary">Guardar nombre</button></div></form>
-  <form class="card" id="pass-form" style="margin-top:12px"><label>Nueva contraseña</label><input type="password" name="p" minlength="6" required autocomplete="new-password">
-    <div class="actions"><button class="btn">Cambiar contraseña</button></div></form>
-  <div class="actions"><button class="btn danger" id="logout">Cerrar sesión</button></div>`;
+  return `<h1>${T('Mi perfil', 'My profile')}</h1><p class="sub">${esc(S.profile.email)}</p>
+  <form class="card" id="name-form"><label>${T('Nombre', 'Name')}</label><input type="text" name="n" value="${esc(S.profile.full_name)}" required>
+    <div class="actions"><button class="btn primary">${T('Guardar nombre', 'Save name')}</button></div></form>
+  <form class="card" id="pass-form" style="margin-top:12px"><label>${T('Nueva contraseña', 'New password')}</label><input type="password" name="p" minlength="6" required autocomplete="new-password">
+    <div class="actions"><button class="btn">${T('Cambiar contraseña', 'Change password')}</button></div></form>
+  ${isTeacher() ? '' : `<form class="card" style="margin-top:12px"><label style="margin-top:0">Idioma · Language</label>
+    <div class="actions" style="margin-top:6px"><button type="button" class="btn ${EN() ? '' : 'primary'}" data-lang="es">Español</button><button type="button" class="btn ${EN() ? 'primary' : ''}" data-lang="en">English</button></div></form>`}
+  <div class="actions"><button class="btn danger" id="logout">${T('Cerrar sesión', 'Log out')}</button></div>`;
 }
 
 /* ---------------- PROFE: inicio ---------------- */
@@ -672,7 +683,7 @@ async function teacherCourse(id, tab){
   const weeks = groupBy(assignments, a => a.week);
   return head + `
   <div class="actions" style="margin-top:0"><button class="btn primary" data-act="new-assignment">+ Nueva tarea</button></div>
-  ${assignments.length ? Object.keys(weeks).sort((a, b) => a - b).map(w => `<div class="week">Semana ${w}</div><div class="list">${weeks[w].map(a => {
+  ${assignments.length ? Object.keys(weeks).sort((a, b) => a - b).map(w => `<div class="week">${T('Semana', 'Week')} ${w}</div><div class="list">${weeks[w].map(a => {
       let answered = 0, review = 0;
       studentIds.forEach(sid => { const st = threadStatus(threads[a.id + '|' + sid], sid); if (st !== 'pending') answered++; if (st === 'review') review++; });
       return `<div class="row"><div class="grow"><a href="#/tarea/${a.id}"><b>${esc(a.title)}</b></a>
@@ -860,10 +871,10 @@ async function teacherAssignment(id){
   const rows = enrolls.map(e => { const p = byEmail[e.email]; const st = p ? threadStatus(threads[p.id], p.id) : 'nouser'; return {e, p, st, last: p && threads[p.id]?.slice(-1)[0]}; })
     .sort((x, y) => order[x.st] - order[y.st]);
   const label = {review: '<span class="badge new">Por revisar</span>', done: '<span class="badge ok">Respondido</span>', pending: '<span class="badge">Sin respuesta</span>', nouser: '<span class="badge">Aún sin cuenta</span>'};
-  return `<div class="crumb"><a href="#/">Inicio</a> / <a href="#/curso/${course.id}">${esc(course.title)}</a></div>
+  return `<div class="crumb"><a href="#/">${T('Inicio', 'Home')}</a> / <a href="#/curso/${course.id}">${esc(course.title)}</a></div>
   <h1>${esc(a.title)}</h1>
   <p class="sub">Semana ${a.week}${a.due_date ? ' · Entrega: ' + fmtDate(a.due_date) : ''} · ${a.published ? '<span class="badge ok">Publicada</span>' : '<span class="badge">Borrador — los estudiantes aún no la ven</span>'}</p>
-  <div class="instructions">${fmtText(a.instructions) || '<span class="note">Sin instrucciones.</span>'}</div>
+  <div class="instructions">${fmtText(a.instructions) || `<span class="note">${T('Sin instrucciones.', 'No instructions.')}</span>`}</div>
   <div class="actions"><button class="btn" data-act="edit-assignment" data-id="${a.id}">Editar</button>
     <button class="btn" data-act="toggle-publish" data-id="${a.id}">${a.published ? 'Volver a borrador' : 'Publicar'}</button>
     <button class="btn" data-act="dup-assignment" data-id="${a.id}">Duplicar</button></div>
@@ -877,8 +888,8 @@ async function teacherAssignment(id){
 /* ---------------- ESTUDIANTE: inicio y curso ---------------- */
 async function studentHome(){
   const courses = (await api.courses()).filter(c => !c.archived);
-  if (!courses.length) return `<h1>Hola, ${esc(S.profile.full_name.split(' ')[0] || '')} 👋</h1>
-    <div class="empty">Aún no tienes cursos asignados.<br><span class="note">Si tienes un código de inscripción, escríbelo aquí abajo.</span></div>${joinForm()}`;
+  if (!courses.length) return `<h1>${T('Hola', 'Hi')}, ${esc(S.profile.full_name.split(' ')[0] || '')} 👋</h1>
+    <div class="empty">${T('Aún no tienes cursos asignados.', 'You don’t have any courses yet.')}<br><span class="note">${T('Si tienes un código de inscripción, escríbelo aquí abajo.', 'If you have an enrollment code, type it below.')}</span></div>${joinForm()}`;
   const all = await Promise.all(courses.map(c => api.assignments(c.id)));
   const msgs = await api.messages({student_id: S.user.id});
   const threads = groupBy(msgs, m => m.assignment_id);
@@ -886,20 +897,20 @@ async function studentHome(){
     .map(a => ({a, st: threadStatus(threads[a.id], S.user.id)}))
     .filter(x => x.st === 'pending' || (x.st === 'done' && isNewFeedback(threads[x.a.id])));
   const C = Object.fromEntries(courses.map(c => [c.id, c]));
-  return `<h1>Hola, ${esc(S.profile.full_name.split(' ')[0] || '')} 👋</h1>
-  <p class="sub">Tus cursos y tus journals de la semana.</p>
-  ${next.length ? `<h2>Para hacer</h2><div class="list">${next.map(({a, st}) => `<a class="row" href="#/tarea/${a.id}">
-     <div class="grow"><b>${esc(a.title)}</b><div class="meta">${esc(C[a.course_id].title)}${a.due_date ? ' · Entrega: ' + fmtDate(a.due_date) : ''}</div></div>
-     ${st === 'pending' ? '<span class="badge warn">Pendiente</span>' : '<span class="badge new">Nuevo feedback</span>'}</a>`).join('')}</div>` : ''}
-  <h2>Mis cursos</h2>
+  return `<h1>${T('Hola', 'Hi')}, ${esc(S.profile.full_name.split(' ')[0] || '')} 👋</h1>
+  <p class="sub">${T('Tus cursos y tus journals de la semana.', 'Your courses and this week’s journals.')}</p>
+  ${next.length ? `<h2>${T('Para hacer', 'To do')}</h2><div class="list">${next.map(({a, st}) => `<a class="row" href="#/tarea/${a.id}">
+     <div class="grow"><b>${esc(clsTitle(a.title))}</b><div class="meta">${esc(C[a.course_id].title)}${a.due_date ? T(' · Entrega: ', ' · Due: ') + fmtDate(a.due_date) : ''}</div></div>
+     ${st === 'pending' ? `<span class="badge warn">${T('Pendiente', 'To do')}</span>` : `<span class="badge new">${T('Nuevo feedback', 'New feedback')}</span>`}</a>`).join('')}</div>` : ''}
+  <h2>${T('Mis cursos', 'My courses')}</h2>
   <div class="grid">${courses.map((c, i) => `<a class="card course-card" href="#/curso/${c.id}"><div class="bar" style="background:${esc(c.color)}"></div>${coverDiv(c.image_url, 'cover')}
-    <h3>${esc(c.title)}</h3><p>${all[i].length} tarea${all[i].length===1?'':'s'}</p></a>`).join('')}</div>
+    <h3>${esc(c.title)}</h3><p>${all[i].length} ${EN() ? 'assignment' : 'tarea'}${all[i].length===1?'':'s'}</p></a>`).join('')}</div>
   ${joinForm()}`;
 }
 function joinForm(){
-  return `<h2>¿Te inscribiste a otro curso?</h2>
-  <form class="card" id="join-form"><label style="margin-top:0">Escribe el código que te dio tu profe</label>
-    <div class="join"><input type="text" name="code" placeholder="OTW-XXXXXX" autocomplete="off" required><button class="btn primary">Unirme</button></div></form>`;
+  return `<h2>${T('¿Te inscribiste a otro curso?', 'Enrolled in another course?')}</h2>
+  <form class="card" id="join-form"><label style="margin-top:0">${T('Escribe el código que te dio tu profe', 'Type the code your teacher gave you')}</label>
+    <div class="join"><input type="text" name="code" placeholder="OTW-XXXXXX" autocomplete="off" required><button class="btn primary">${T('Unirme', 'Join')}</button></div></form>`;
 }
 // "Nuevo feedback" = la profe respondió y el estudiante no ha abierto el hilo desde entonces
 function seenKey(aid){ return 'otw-seen-' + S.user.id + '-' + aid; }
@@ -910,71 +921,77 @@ function isNewFeedback(thread){
 }
 async function studentCourse(id){
   const [course, assignments, msgs, sessions] = await Promise.all([api.course(id), api.assignments(id), api.messages({student_id: S.user.id}), api.sessions(id).catch(() => [])]);
-  if (!course) throw new Error('No tienes acceso a este curso.');
+  if (!course) throw new Error(T('No tienes acceso a este curso.', 'You don’t have access to this course.'));
   const myAtt = sessions.length ? Object.fromEntries((await api.attendance(sessions.map(x => x.id)).catch(() => [])).map(a => [a.session_id, a.status])) : {};
   const nowIso = new Date().toISOString();
-  const attBadge = x => myAtt[x.id] ? `<span class="badge ${myAtt[x.id] === 'present' ? 'ok' : myAtt[x.id] === 'absent' ? '' : 'warn'}">${ATT[myAtt[x.id]]}</span>` : (x.starts_at > nowIso ? '<span class="badge">Próxima</span>' : '');
-  const classesHtml = sessions.length ? `<h2>Clases</h2><div class="list">${sessions.map(x => `<div class="row">${dateChip(x.starts_at)}
-    <div class="grow"><b>${esc(x.title || 'Clase')}</b><div class="meta">${esc(fmtSession(x.starts_at))}</div>${x.notes ? `<div class="meta">${fmtText(x.notes)}</div>` : ''}</div>${attBadge(x)}</div>`).join('')}</div>` : '';
+  const attBadge = x => myAtt[x.id] ? `<span class="badge ${myAtt[x.id] === 'present' ? 'ok' : myAtt[x.id] === 'absent' ? '' : 'warn'}">${ATT[myAtt[x.id]]}</span>` : (x.starts_at > nowIso ? `<span class="badge">${T('Próxima', 'Upcoming')}</span>` : '');
+  const classesHtml = sessions.length ? `<h2>${T('Clases', 'Classes')}</h2><div class="list">${sessions.map(x => `<div class="row">${dateChip(x.starts_at)}
+    <div class="grow"><b>${esc(clsTitle(x.title) || T('Clase', 'Class'))}</b><div class="meta">${esc(fmtSession(x.starts_at))}</div>${x.notes ? `<div class="meta">${fmtText(x.notes)}</div>` : ''}</div>${attBadge(x)}</div>`).join('')}</div>` : '';
   const threads = groupBy(msgs, m => m.assignment_id);
   const weeks = groupBy(assignments, a => a.week);
   const badge = a => { const st = threadStatus(threads[a.id], S.user.id);
-    if (st === 'pending') return '<span class="badge warn">Pendiente</span>';
-    if (st === 'done' && isNewFeedback(threads[a.id])) return '<span class="badge new">Nuevo feedback</span>';
-    return st === 'done' ? '<span class="badge ok">Con feedback</span>' : '<span class="badge ok">Enviado</span>'; };
-  return `<div class="crumb"><a href="#/">Inicio</a> / Curso</div>${coverDiv(course.image_url, 'course-cover')}
+    if (st === 'pending') return `<span class="badge warn">${T('Pendiente', 'To do')}</span>`;
+    if (st === 'done' && isNewFeedback(threads[a.id])) return `<span class="badge new">${T('Nuevo feedback', 'New feedback')}</span>`;
+    return st === 'done' ? `<span class="badge ok">${T('Con feedback', 'Feedback received')}</span>` : `<span class="badge ok">${T('Enviado', 'Sent')}</span>`; };
+  return `<div class="crumb"><a href="#/">${T('Inicio', 'Home')}</a> / ${T('Curso', 'Course')}</div>${coverDiv(course.image_url, 'course-cover')}
   <h1 style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:${esc(course.color)}"></span>${esc(course.title)}</h1>
   <p class="sub">${esc(course.description)}</p>
-  ${assignments.length ? Object.keys(weeks).sort((a, b) => a - b).map(w => `<div class="week">Semana ${w}</div><div class="list">${weeks[w].map(a => `
-    <a class="row" href="#/tarea/${a.id}"><div class="grow"><b>${esc(a.title)}</b><div class="meta">${a.due_date ? 'Entrega: ' + fmtDate(a.due_date) : 'Sin fecha límite'}</div></div>${badge(a)}</a>`).join('')}</div>`).join('')
-    : `<div class="empty">Tu profe aún no ha publicado tareas en este curso.</div>`}
+  ${assignments.length ? Object.keys(weeks).sort((a, b) => a - b).map(w => `<div class="week">${T('Semana', 'Week')} ${w}</div><div class="list">${weeks[w].map(a => `
+    <a class="row" href="#/tarea/${a.id}"><div class="grow"><b>${esc(clsTitle(a.title))}</b><div class="meta">${a.due_date ? T('Entrega: ', 'Due: ') + fmtDate(a.due_date) : T('Sin fecha límite', 'No due date')}</div></div>${badge(a)}</a>`).join('')}</div>`).join('')
+    : `<div class="empty">${T('Tu profe aún no ha publicado tareas en este curso.', 'Your teacher hasn’t posted any assignments in this course yet.')}</div>`}
   ${classesHtml}`;
 }
 
 /* ---------------- HILO DEL JOURNAL (profe y estudiante) ---------------- */
 async function threadView(aid, sid){
   const a = await api.assignment(aid);
-  if (!a) throw new Error('Esta tarea no existe o aún no está publicada.');
+  if (!a) throw new Error(T('Esta tarea no existe o aún no está publicada.', 'This assignment doesn’t exist or isn’t published yet.'));
   const [course, msgs, profiles] = await Promise.all([api.course(a.course_id), api.messages({assignment_id: aid, student_id: sid}), api.profiles()]);
   const urls = await api.fileUrls(msgs.filter(m => m.file_path).map(m => m.file_path));
   const Pm = Object.fromEntries(profiles.map(p => [p.id, p]));
   const student = Pm[sid];
   PAGE.thread = {a, sid, msgs};
   if (!isTeacher() && msgs.length) { try { localStorage.setItem(seenKey(aid), new Date().toISOString()); } catch (e) {} }
-  const author = m => m.author_id === sid ? (student?.full_name || 'Estudiante') : (Pm[m.author_id]?.full_name || CONFIG.TEACHER_NAME);
+  const author = m => m.author_id === sid ? (student?.full_name || T('Estudiante', 'Student')) : (Pm[m.author_id]?.full_name || CONFIG.TEACHER_NAME);
   const media = m => { if (!m.file_path) return ''; const u = urls[m.file_path]; if (!u) return `<div class="note">📎 ${esc(m.file_name)}</div>`;
     return (m.file_type || '').startsWith('video') ? `<video src="${esc(u)}" controls playsinline preload="metadata"></video>`
          : `<audio src="${esc(u)}" controls preload="metadata"></audio>`; };
-  return `<div class="crumb"><a href="#/">Inicio</a> / <a href="#/curso/${course.id}">${esc(course.title)}</a>${isTeacher() ? ` / <a href="#/tarea/${a.id}">${esc(a.title)}</a>` : ''}</div>
-  <h1>${isTeacher() ? esc(student?.full_name || 'Estudiante') : esc(a.title)}</h1>
-  <p class="sub">${isTeacher() ? esc(a.title) : 'Semana ' + a.week}${a.due_date ? ' · Entrega: ' + fmtDate(a.due_date) : ''}</p>
+  return `<div class="crumb"><a href="#/">${T('Inicio', 'Home')}</a> / <a href="#/curso/${course.id}">${esc(course.title)}</a>${isTeacher() ? ` / <a href="#/tarea/${a.id}">${esc(a.title)}</a>` : ''}</div>
+  <h1>${isTeacher() ? esc(student?.full_name || 'Estudiante') : esc(clsTitle(a.title))}</h1>
+  <p class="sub">${isTeacher() ? esc(a.title) : T('Semana ', 'Week ') + a.week}${a.due_date ? T(' · Entrega: ', ' · Due: ') + fmtDate(a.due_date) : ''}</p>
   ${isTeacher() ? `<details><summary class="note" style="cursor:pointer">Ver instrucciones</summary><div class="instructions" style="margin-top:8px">${fmtText(a.instructions)}</div></details>`
-                : `<div class="instructions">${fmtText(a.instructions) || '<span class="note">Sin instrucciones.</span>'}</div>`}
+                : `<div class="instructions">${fmtText(a.instructions) || `<span class="note">${T('Sin instrucciones.', 'No instructions.')}</span>`}</div>`}
   <div class="thread">
     ${msgs.length ? msgs.map(m => `<div class="msg ${m.author_id === S.user.id ? 'mine' : ''}">
       <div class="head"><b>${esc(author(m))}</b><span>${fmtWhen(m.created_at)}</span>
-      ${m.author_id === S.user.id || isTeacher() ? `<button class="del" data-act="del-msg" data-id="${m.id}">Borrar</button>` : ''}</div>
+      ${m.author_id === S.user.id || isTeacher() ? `<button class="del" data-act="del-msg" data-id="${m.id}">${T('Borrar', 'Delete')}</button>` : ''}</div>
       ${m.body ? `<div>${fmtText(m.body)}</div>` : ''}${ytIds(m.body).map(ytEmbed).join('')}${media(m)}</div>`).join('')
-      : `<div class="empty">${isTeacher() ? 'Este estudiante aún no ha respondido. Puedes escribirle primero si quieres.' : 'Escribe tu primera entrada del journal. Puedes pegar el link de tu video en YouTube o grabar un audio.'}</div>`}
+      : `<div class="empty">${isTeacher() ? 'Este estudiante aún no ha respondido. Puedes escribirle primero si quieres.' : T('Escribe tu primera entrada del journal. Puedes pegar el link de tu video en YouTube o grabar un audio.', 'Write your first journal entry. You can paste your YouTube video link or record an audio.')}</div>`}
   </div>
   <form class="composer" id="composer">
-    <textarea name="body" placeholder="${isTeacher() ? 'Escribe tu feedback…' : '¿Cómo te fue esta semana?'}"></textarea>
-    <div class="yt-input">▶<input type="text" name="yt" inputmode="url" placeholder="Pega el link de tu video de YouTube (opcional)"></div>
+    <textarea name="body" placeholder="${isTeacher() ? 'Escribe tu feedback…' : T('¿Cómo te fue esta semana?', 'How did practice go this week?')}"></textarea>
+    <div class="yt-input">▶<input type="text" name="yt" inputmode="url" placeholder="${T('Pega el link de tu video de YouTube (opcional)', 'Paste your YouTube video link (optional)')}"></div>
     <div class="tools">
-      <label class="btn small" style="margin:0;color:var(--text)">🎧 Subir audio<input type="file" name="file" accept="audio/*" hidden></label>
-      <button type="button" class="btn small" id="rec-btn">🎙️ Grabar audio</button>
+      <label class="btn small" style="margin:0;color:var(--text)">🎧 ${T('Subir audio', 'Upload audio')}<input type="file" name="file" accept="audio/*" hidden></label>
+      <button type="button" class="btn small" id="rec-btn">🎙️ ${T('Grabar audio', 'Record audio')}</button>
       <span class="file-chip" id="file-chip"></span>
       <span class="spacer"></span>
-      <button class="btn primary" id="send-btn">Enviar</button>
+      <button class="btn primary" id="send-btn">${T('Enviar', 'Send')}</button>
     </div>
   </form>
-  <details class="help"><summary>¿Cómo subo mi video a YouTube sin que sea público?</summary><ol>
+  ${EN() ? `<details class="help"><summary>How do I upload my video to YouTube without making it public?</summary><ol>
+    <li>In the YouTube app tap <b>+</b> → <b>Video</b> and choose your video (on a computer: <b>Create → Upload video</b>).</li>
+    <li>Under <b>Visibility</b> choose <b>Unlisted</b>: only people with the link can see it.</li>
+    <li>When it finishes uploading, tap <b>Share → Copy link</b>.</li>
+    <li>Paste it above and send. The video shows up ready to watch inside the journal.</li>
+  </ol></details>
+  <p class="note">Audio files (recorded or uploaded) can be up to ${MAX_MB} MB.</p>` : `<details class="help"><summary>¿Cómo subo mi video a YouTube sin que sea público?</summary><ol>
     <li>En la app de YouTube toca <b>+</b> → <b>Video</b> y elige tu video (en compu: <b>Crear → Subir video</b>).</li>
     <li>En <b>Visibilidad</b> elige <b>Oculto</b> (Unlisted): solo lo ve quien tenga el link.</li>
     <li>Cuando termine de subir, toca <b>Compartir → Copiar link</b>.</li>
     <li>Pégalo aquí arriba y envía. El video aparece listo para ver dentro del journal.</li>
   </ol></details>
-  <p class="note">Los audios (grabados o subidos) pueden pesar hasta ${MAX_MB} MB.</p>`;
+  <p class="note">Los audios (grabados o subidos) pueden pesar hasta ${MAX_MB} MB.</p>`}`;
 }
 
 /* ---------------- interacción de cada página ---------------- */
@@ -982,12 +999,13 @@ const PAGE = {};
 function bindPage(){
   document.querySelectorAll('[data-act]').forEach(el => el.onclick = e => { e.preventDefault(); actions[el.dataset.act]?.(el.dataset.id, el); });
   const nf = $('#name-form'); if (nf) nf.onsubmit = async e => { e.preventDefault(); const n = new FormData(nf).get('n').trim();
-    await api.updateName(S.user.id, n); S.profile.full_name = n; toast('Nombre guardado'); render(); };
+    await api.updateName(S.user.id, n); S.profile.full_name = n; toast(T('Nombre guardado', 'Name saved')); render(); };
   const pf = $('#pass-form'); if (pf) pf.onsubmit = async e => { e.preventDefault();
-    try { await api.updatePassword(new FormData(pf).get('p')); pf.reset(); toast('Contraseña actualizada'); } catch (x) { toast(errMsg(x)); } };
+    try { await api.updatePassword(new FormData(pf).get('p')); pf.reset(); toast(T('Contraseña actualizada', 'Password updated')); } catch (x) { toast(errMsg(x)); } };
   const jf = $('#join-form'); if (jf) jf.onsubmit = async e => { e.preventDefault();
-    try { const id = await api.joinCourse(normCode(new FormData(jf).get('code'))); toast('¡Listo! Ya estás en el curso'); location.hash = '#/curso/' + id; }
+    try { const id = await api.joinCourse(normCode(new FormData(jf).get('code'))); toast(T('¡Listo! Ya estás en el curso', 'Done! You’re in the course')); location.hash = '#/curso/' + id; }
     catch (x) { toast(errMsg(x)); } };
+  document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { try { localStorage.setItem('otw-lang', b.dataset.lang); } catch (e) {} location.reload(); });
   const lo = $('#logout'); if (lo) lo.onclick = async () => { await api.signOut(); location.hash = '#/'; };
   bindComposer();
   bindAttendance();
@@ -1000,8 +1018,8 @@ function bindComposer(){
   const showFile = f => { picked = f; chip.innerHTML = f ? `📎 ${esc(f.name)} (${(f.size/1048576).toFixed(1)} MB) <button type="button" class="btn small" id="rm-file">✕</button>` : '';
     const rm = $('#rm-file'); if (rm) rm.onclick = () => { fileInput.value = ''; showFile(null); }; };
   fileInput.onchange = () => { const f = fileInput.files[0];
-    if (f && !f.type.startsWith('audio')) { toast('Aquí solo van audios. Los videos súbelos a YouTube y pega el link.'); fileInput.value = ''; return; }
-    if (f && f.size > MAX_MB * 1048576) { toast(`Ese archivo pesa más de ${MAX_MB} MB.`); fileInput.value = ''; return; } showFile(f || null); };
+    if (f && !f.type.startsWith('audio')) { toast(T('Aquí solo van audios. Los videos súbelos a YouTube y pega el link.', 'Only audio files here. Upload videos to YouTube and paste the link.')); fileInput.value = ''; return; }
+    if (f && f.size > MAX_MB * 1048576) { toast(T(`Ese archivo pesa más de ${MAX_MB} MB.`, `That file is larger than ${MAX_MB} MB.`)); fileInput.value = ''; return; } showFile(f || null); };
   if (!window.MediaRecorder || !navigator.mediaDevices) recBtn.hidden = true;
   recBtn.onclick = async () => {
     if (rec) { rec.stop(); return; }
@@ -1012,22 +1030,22 @@ function bindComposer(){
       rec.onstop = () => { stream.getTracks().forEach(t => t.stop());
         const type = (rec.mimeType || 'audio/webm').split(';')[0]; const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm';
         showFile(new File(chunks, `grabacion-${new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')}.${ext}`, {type}));
-        rec = null; recBtn.textContent = '🎙️ Grabar audio'; recBtn.classList.remove('rec'); };
-      rec.start(); recBtn.textContent = '⏹ Detener'; recBtn.classList.add('rec');
-    } catch (e) { toast('No se pudo acceder al micrófono.'); }
+        rec = null; recBtn.textContent = '🎙️ ' + T('Grabar audio', 'Record audio'); recBtn.classList.remove('rec'); };
+      rec.start(); recBtn.textContent = '⏹ ' + T('Detener', 'Stop'); recBtn.classList.add('rec');
+    } catch (e) { toast(T('No se pudo acceder al micrófono.', 'Couldn’t access the microphone.')); }
   };
   form.onsubmit = async e => {
     e.preventDefault();
     const yt = form.yt.value.trim();
-    if (yt && !ytIds(yt).length) { toast('Ese no parece un link de YouTube. Revísalo o pégalo en el texto.'); return; }
+    if (yt && !ytIds(yt).length) { toast(T('Ese no parece un link de YouTube. Revísalo o pégalo en el texto.', 'That doesn’t look like a YouTube link. Check it or paste it in the text.')); return; }
     const body = [form.body.value.trim(), yt].filter(Boolean).join('\n\n');
-    if (!body && !picked) { toast('Escribe algo, pega un link o adjunta un audio.'); return; }
-    if (rec) { toast('Detén la grabación primero.'); return; }
-    const btn = $('#send-btn'); btn.disabled = true; btn.textContent = picked ? 'Subiendo…' : 'Enviando…';
+    if (!body && !picked) { toast(T('Escribe algo, pega un link o adjunta un audio.', 'Write something, paste a link or attach an audio.')); return; }
+    if (rec) { toast(T('Detén la grabación primero.', 'Stop the recording first.')); return; }
+    const btn = $('#send-btn'); btn.disabled = true; btn.textContent = picked ? T('Subiendo…', 'Uploading…') : T('Enviando…', 'Sending…');
     try {
       await api.sendMessage({assignment_id: PAGE.thread.a.id, student_id: PAGE.thread.sid, author_id: S.user.id, body, file: picked});
-      toast('Enviado ✓'); render();
-    } catch (x) { toast(errMsg(x)); btn.disabled = false; btn.textContent = 'Enviar'; }
+      toast(T('Enviado ✓', 'Sent ✓')); render();
+    } catch (x) { toast(errMsg(x)); btn.disabled = false; btn.textContent = T('Enviar', 'Send'); }
   };
 }
 
@@ -1141,7 +1159,7 @@ const actions = {
   'new-code': async () => { if (!confirm('¿Generar un código nuevo? El anterior deja de funcionar (los estudiantes que ya están inscritos no se afectan).')) return;
     await api.saveCourse({id: PAGE.course.id, join_code: genCode(), join_enabled: true}); toast('Código nuevo listo'); render(); },
   'copy-link': async () => { try { await navigator.clipboard.writeText(baseUrl()); toast('Link copiado'); } catch (e) { prompt('Copia este link:', baseUrl()); } },
-  'del-msg': async id => { const m = PAGE.thread.msgs.find(x => x.id === id); if (!m || !confirm('¿Borrar este mensaje?')) return;
+  'del-msg': async id => { const m = PAGE.thread.msgs.find(x => x.id === id); if (!m || !confirm(T('¿Borrar este mensaje?', 'Delete this message?'))) return;
     await api.deleteMessage(m); render(); }
 };
 </script>
