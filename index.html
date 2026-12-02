@@ -70,6 +70,13 @@
   .tabs a{padding:9px 14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
   .tabs a.on{color:var(--text);border-color:var(--accent)}
   .tabs a:hover{text-decoration:none;color:var(--text)}
+  .guide{position:relative;margin:16px auto 0;max-width:900px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .guide .pg{position:relative;margin:0 0 14px;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .guide img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;user-select:none}
+  .guide .wm{position:absolute;inset:0;pointer-events:none;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;overflow:hidden;opacity:.07;color:#000;font-size:14px;font-weight:700;transform:rotate(-24deg) scale(1.4)}
+  .guide .wm span{padding:26px 18px;white-space:nowrap}
+  .guide .num{position:absolute;right:10px;bottom:8px;font-size:11px;color:#555;background:rgba(255,255,255,.8);padding:2px 8px;border-radius:99px}
+  @media print{ .guide{display:none !important} }
   label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
   input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],textarea,select{
     width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
@@ -297,6 +304,21 @@ function supabaseApi(){
     allSessions: (from, to) => q(sb.from('sessions').select('*, courses(title,color)').gte('starts_at', from).lt('starts_at', to).order('starts_at')),
     staff: () => q(sb.rpc('staff_list')),
     deleteSession: id => q(sb.from('sessions').delete().eq('id', id)),
+    guides: courseId => q(sb.from('guides').select('*').eq('course_id', courseId).order('created_at')),
+    guide: id => q(sb.from('guides').select('*').eq('id', id).maybeSingle()),
+    saveGuide: g => save('guides', g, ['course_id','title','pages','published']),
+    uploadGuidePage: (path, blob) => q(sb.storage.from('guias').upload(path, blob, {contentType: blob.type, upsert: true})),
+    async deleteGuide(g){
+      const files = await q(sb.storage.from('guias').list(g.course_id + '/' + g.id, {limit: 500}));
+      if (files.length) await q(sb.storage.from('guias').remove(files.map(f => g.course_id + '/' + g.id + '/' + f.name)));
+      return q(sb.from('guides').delete().eq('id', g.id));
+    },
+    async guidePages(g){
+      const paths = Array.from({length: g.pages}, (_, i) => `${g.course_id}/${g.id}/p${String(i + 1).padStart(3, '0')}.webp`);
+      if (!paths.length) return [];
+      const data = await q(sb.storage.from('guias').createSignedUrls(paths, 900));
+      return data.map(d => d.signedUrl).filter(Boolean);
+    },
     attendance: sessionIds => q(sb.from('attendance').select('*').in('session_id', sessionIds.length ? sessionIds : ['00000000-0000-0000-0000-000000000000'])),
     setAttendance: (session_id, email, status) => status
       ? q(sb.from('attendance').upsert({session_id, email, status, updated_at: new Date().toISOString()}, {onConflict: 'session_id,email'}))
@@ -408,6 +430,7 @@ function demoApi(){
       .map(x => { const c = C.find(c => c.id === x.course_id) || {}; return {...x, courses: {title: c.title, color: c.color}}; })),
     staff: () => wait([{email:'info@caroduran.co', name:'Caro Durán'}, {email:'cindy@ejemplo.com', name:'Cindy Rincón'}]),
     deleteSession: id => { SS.splice(SS.findIndex(x => x.id === id), 1); return wait(null); },
+    guides: async () => [], guide: async () => null, saveGuide: async g => g, uploadGuidePage: async () => {}, deleteGuide: async () => {}, guidePages: async () => [],
     attendance: ids => wait(AT.filter(a => ids.includes(a.session_id) && (me.role === 'teacher' || a.email === me.email))),
     setAttendance: (session_id, email, status) => { const i = AT.findIndex(a => a.session_id === session_id && a.email === email);
       if (i >= 0) AT.splice(i, 1); if (status) AT.push({session_id, email, status}); return wait(null); },
@@ -467,6 +490,7 @@ async function render(){
     else if (parts[0] === 'curso' && parts[1])      html = isTeacher() ? await teacherCourse(parts[1], parts[2] || 'tareas') : await studentCourse(parts[1]);
     else if (parts[0] === 'tarea' && parts[3]) html = await threadView(parts[1], parts[3]);
     else if (parts[0] === 'tarea' && parts[1]) html = isTeacher() ? await teacherAssignment(parts[1]) : await threadView(parts[1], S.user.id);
+    else if (parts[0] === 'guia' && parts[1])  html = await guideView(parts[1]);
     else if (parts[0] === 'perfil')            html = profileView();
     else if (parts[0] === 'calendario' && isTeacher()) html = await calendarView(parts[1]);
     else                                       html = isTeacher() ? await teacherHome() : await studentHome();
@@ -628,7 +652,7 @@ async function teacherCourse(id, tab){
     <h1 style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:${esc(course.color)}"></span>${esc(course.title)}</h1>
     <p class="sub">${esc(course.description)} ${course.archived ? '<span class="badge">Archivado</span>' : ''}</p>
     <div class="actions" style="margin-top:0"><button class="btn small" data-act="edit-course">Editar curso</button></div>
-    <nav class="tabs"><a href="#/curso/${id}" class="${tab==='tareas'?'on':''}">Tareas</a><a href="#/curso/${id}/clases" class="${tab==='clases'?'on':''}">Clases y asistencia</a><a href="#/curso/${id}/estudiantes" class="${tab==='estudiantes'?'on':''}">Estudiantes (${enrolls.length})</a></nav>`;
+    <nav class="tabs"><a href="#/curso/${id}" class="${tab==='tareas'?'on':''}">Tareas</a><a href="#/curso/${id}/clases" class="${tab==='clases'?'on':''}">Clases y asistencia</a><a href="#/curso/${id}/guia" class="${tab==='guia'?'on':''}">Guía</a><a href="#/curso/${id}/estudiantes" class="${tab==='estudiantes'?'on':''}">Estudiantes (${enrolls.length})</a></nav>`;
 
   if (tab === 'clases'){
     const [sessions] = await Promise.all([api.sessions(id), staffList()]);
@@ -647,6 +671,18 @@ async function teacherCourse(id, tab){
       ${!sessions.length ? '<div class="empty">Agrega las clases del curso (fecha, hora y tema). Después, en cada clase, tomas asistencia con un toque.</div>' : ''}
       ${upcoming.length ? `<div class="week">Próximas</div><div class="list">${upcoming.map(row).join('')}</div>` : ''}
       ${past.length ? `<div class="week">Pasadas</div><div class="list">${past.map(row).join('')}</div>` : ''}`;
+  }
+
+  if (tab === 'guia'){
+    const guides = await api.guides(id).catch(() => []);
+    PAGE.guides = guides;
+    return head + `<div class="actions" style="margin-top:0"><button class="btn primary" data-act="new-guide">+ Subir guía (PDF)</button></div>
+      <p class="note">Sube el PDF y el campus lo convierte en páginas que tus estudiantes leen aquí adentro. El PDF no se guarda ni se puede descargar: para verla tienen que entrar al campus.</p>
+      ${guides.length ? `<div class="list">${guides.map(g => `<div class="row"><div class="grow"><a href="#/guia/${g.id}"><b>${esc(g.title)}</b></a><div class="meta">${g.pages} páginas</div></div>
+        ${g.published ? '<span class="badge ok">Visible</span>' : '<span class="badge">Oculta</span>'}
+        <button class="btn small" data-act="toggle-guide" data-id="${g.id}">${g.published ? 'Ocultar' : 'Mostrar'}</button>
+        <button class="btn small danger" data-act="del-guide" data-id="${g.id}">Eliminar</button></div>`).join('')}</div>`
+      : '<div class="empty">Aún no hay guía en este curso.</div>'}`;
   }
 
   if (tab === 'estudiantes'){
@@ -920,7 +956,7 @@ function isNewFeedback(thread){
   return !seen || seen < last.created_at;
 }
 async function studentCourse(id){
-  const [course, assignments, msgs, sessions] = await Promise.all([api.course(id), api.assignments(id), api.messages({student_id: S.user.id}), api.sessions(id).catch(() => [])]);
+  const [course, assignments, msgs, sessions, guides] = await Promise.all([api.course(id), api.assignments(id), api.messages({student_id: S.user.id}), api.sessions(id).catch(() => []), api.guides(id).catch(() => [])]);
   if (!course) throw new Error(T('No tienes acceso a este curso.', 'You don’t have access to this course.'));
   const myAtt = sessions.length ? Object.fromEntries((await api.attendance(sessions.map(x => x.id)).catch(() => [])).map(a => [a.session_id, a.status])) : {};
   const nowIso = new Date().toISOString();
@@ -936,10 +972,75 @@ async function studentCourse(id){
   return `<div class="crumb"><a href="#/">${T('Inicio', 'Home')}</a> / ${T('Curso', 'Course')}</div>${coverDiv(course.image_url, 'course-cover')}
   <h1 style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:${esc(course.color)}"></span>${esc(course.title)}</h1>
   <p class="sub">${esc(course.description)}</p>
+  ${guides.length ? `<h2>${T('Guía del curso', 'Course guide')}</h2><div class="list">${guides.map(g => `<a class="row" href="#/guia/${g.id}"><div class="grow"><b>📘 ${esc(g.title)}</b><div class="meta">${g.pages} ${T('páginas', 'pages')}</div></div><span class="badge">${T('Abrir', 'Open')}</span></a>`).join('')}</div>` : ''}
   ${assignments.length ? Object.keys(weeks).sort((a, b) => a - b).map(w => `<div class="week">${T('Semana', 'Week')} ${w}</div><div class="list">${weeks[w].map(a => `
     <a class="row" href="#/tarea/${a.id}"><div class="grow"><b>${esc(clsTitle(a.title))}</b><div class="meta">${a.due_date ? T('Entrega: ', 'Due: ') + fmtDate(a.due_date) : T('Sin fecha límite', 'No due date')}</div></div>${badge(a)}</a>`).join('')}</div>`).join('')
     : `<div class="empty">${T('Tu profe aún no ha publicado tareas en este curso.', 'Your teacher hasn’t posted any assignments in this course yet.')}</div>`}
   ${classesHtml}`;
+}
+
+/* ---------------- GUÍA DEL CURSO (solo se ve dentro del campus) ---------------- */
+async function guideView(gid){
+  const g = await api.guide(gid);
+  if (!g) throw new Error(T('Esta guía no existe o aún no está disponible.', 'This guide doesn’t exist or isn’t available yet.'));
+  const [course, urls] = await Promise.all([api.course(g.course_id), api.guidePages(g)]);
+  const mark = esc(S.profile.email);
+  const wm = `<div class="wm">${Array.from({length: 24}, () => `<span>${mark}</span>`).join('')}</div>`;
+  return `<div class="crumb"><a href="#/">${T('Inicio', 'Home')}</a> / <a href="#/curso/${g.course_id}${isTeacher() ? '/guia' : ''}">${esc(course?.title || T('Curso', 'Course'))}</a></div>
+  <h1>${esc(g.title)}</h1>
+  <p class="sub">${g.pages} ${T('páginas', 'pages')}${isTeacher() && !g.published ? ' · <span class="badge">Oculta para estudiantes</span>' : ''}</p>
+  <div class="guide" oncontextmenu="return false" ondragstart="return false">
+    ${urls.map((u, i) => `<div class="pg"><img src="${esc(u)}" alt="${T('Página', 'Page')} ${i + 1}" loading="${i < 2 ? 'eager' : 'lazy'}" draggable="false">${wm}<span class="num">${i + 1} / ${urls.length}</span></div>`).join('')}
+  </div>`;
+}
+let PDFJS = null;
+async function loadPdfJs(){
+  if (PDFJS) return PDFJS;
+  const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/';
+  PDFJS = await import(base + 'pdf.min.mjs');
+  PDFJS.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs';
+  return PDFJS;
+}
+function canvasBlob(c){ return new Promise(r => c.toBlob(b => r(b), 'image/webp', 0.86)); }
+function guideForm(){
+  modal(`<h2>Subir guía</h2><form id="gf">
+    <label>Título</label><input type="text" name="title" required placeholder="Guía DJ desde cero · Módulos 1 y 2">
+    <label>Archivo PDF</label><input type="file" name="file" accept="application/pdf" required>
+    <p class="note">Cada página del PDF se convierte en imagen y queda guardada en privado. Solo la ven tus estudiantes inscritos, dentro del campus.</p>
+    <label class="check" style="margin-top:10px"><input type="checkbox" name="pub" checked> Mostrarla a los estudiantes apenas termine</label>
+    <div class="note" id="gf-prog"></div>
+    <div class="actions"><button class="btn primary" id="gf-btn">Subir</button><button type="button" class="btn" data-close>Cancelar</button></div></form>`,
+  (m, close) => {
+    const form = m.querySelector('#gf'), prog = m.querySelector('#gf-prog'), btn = m.querySelector('#gf-btn');
+    form.onsubmit = async e => {
+      e.preventDefault(); const f = new FormData(form); const file = f.get('file');
+      if (!file || !file.size) return;
+      btn.disabled = true; prog.textContent = 'Leyendo el PDF…';
+      let g = null;
+      try {
+        const pdfjs = await loadPdfJs();
+        const pdf = await pdfjs.getDocument({data: await file.arrayBuffer()}).promise;
+        g = await api.saveGuide({course_id: PAGE.course.id, title: f.get('title').trim(), pages: 0, published: false});
+        for (let i = 1; i <= pdf.numPages; i++){
+          prog.textContent = `Procesando página ${i} de ${pdf.numPages}…`;
+          const page = await pdf.getPage(i);
+          const v1 = page.getViewport({scale: 1}); const scale = Math.min(3, 1600 / v1.width);
+          const vp = page.getViewport({scale});
+          const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+          const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+          await page.render({canvasContext: ctx, viewport: vp}).promise;
+          const blob = await canvasBlob(c);
+          await api.uploadGuidePage(`${g.course_id}/${g.id}/p${String(i).padStart(3, '0')}.webp`, blob);
+        }
+        await api.saveGuide({id: g.id, pages: pdf.numPages, published: !!f.get('pub')});
+        close(); toast('Guía lista ✓'); render();
+      } catch (err) {
+        console.error(err); prog.textContent = '';
+        if (g) await api.deleteGuide(g).catch(() => {});
+        toast(errMsg(err)); btn.disabled = false;
+      }
+    };
+  });
 }
 
 /* ---------------- HILO DEL JOURNAL (profe y estudiante) ---------------- */
@@ -1122,6 +1223,9 @@ async function duplicateForm(a){
 
 const actions = {
   'new-course': () => courseForm(),
+  'new-guide': () => guideForm(),
+  'toggle-guide': async id => { const g = PAGE.guides.find(x => x.id === id); await api.saveGuide({id, published: !g.published}); toast(g.published ? 'Guía oculta' : 'Guía visible ✓'); render(); },
+  'del-guide': async id => { const g = PAGE.guides.find(x => x.id === id); if (!confirm('¿Eliminar esta guía? Los estudiantes dejan de verla.')) return; await api.deleteGuide(g); toast('Guía eliminada'); render(); },
   'edit-course': () => courseForm(PAGE.course),
   'new-assignment': () => assignmentForm({course_id: PAGE.course.id}),
   'edit-assignment': async id => assignmentForm(await api.assignment(id)),
