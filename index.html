@@ -676,7 +676,7 @@ async function teacherCourse(id, tab){
   if (tab === 'guia'){
     const guides = await api.guides(id).catch(() => []);
     PAGE.guides = guides;
-    return head + `<div class="actions" style="margin-top:0"><button class="btn primary" data-act="new-guide">+ Subir guía (PDF)</button></div>
+    return head + `<div class="actions" style="margin-top:0"><button class="btn primary" data-act="new-guide">+ Subir guía (PDF)</button>${/dj desde cero/i.test(course.title) ? `<a class="btn" href="temas.html?c=${id}">🎛️ Ver temas interactivos</a>` : ''}</div>
       <p class="note">Sube el PDF y el campus lo convierte en páginas que tus estudiantes leen aquí adentro. El PDF no se guarda ni se puede descargar: para verla tienen que entrar al campus.</p>
       ${guides.length ? `<div class="list">${guides.map(g => `<div class="row"><div class="grow"><a href="#/guia/${g.id}"><b>${esc(g.title)}</b></a><div class="meta">${g.pages} páginas</div></div>
         ${g.published ? '<span class="badge ok">Visible</span>' : '<span class="badge">Oculta</span>'}
@@ -972,6 +972,7 @@ async function studentCourse(id){
   return `<div class="crumb"><a href="#/">${T('Inicio', 'Home')}</a> / ${T('Curso', 'Course')}</div>${coverDiv(course.image_url, 'course-cover')}
   <h1 style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:${esc(course.color)}"></span>${esc(course.title)}</h1>
   <p class="sub">${esc(course.description)}</p>
+  ${/dj desde cero/i.test(course.title) ? `<h2>${T('Temas interactivos', 'Interactive topics')}</h2><div class="list"><a class="row" href="temas.html?c=${course.id}"><div class="grow"><b>🎛️ ${T('Practica los temas del curso', 'Practice the course topics')}</b><div class="meta">${T('Escucha, mueve las perillas y conecta tu controladora', 'Listen, move the knobs and plug in your controller')}</div></div><span class="badge">${T('Abrir', 'Open')}</span></a></div>` : ''}
   ${guides.length ? `<h2>${T('Guía del curso', 'Course guide')}</h2><div class="list">${guides.map(g => `<a class="row" href="#/guia/${g.id}"><div class="grow"><b>📘 ${esc(g.title)}</b><div class="meta">${g.pages} ${T('páginas', 'pages')}</div></div><span class="badge">${T('Abrir', 'Open')}</span></a>`).join('')}</div>` : ''}
   ${assignments.length ? Object.keys(weeks).sort((a, b) => a - b).map(w => `<div class="week">${T('Semana', 'Week')} ${w}</div><div class="list">${weeks[w].map(a => `
     <a class="row" href="#/tarea/${a.id}"><div class="grow"><b>${esc(clsTitle(a.title))}</b><div class="meta">${a.due_date ? T('Entrega: ', 'Due: ') + fmtDate(a.due_date) : T('Sin fecha límite', 'No due date')}</div></div>${badge(a)}</a>`).join('')}</div>`).join('')
