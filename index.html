@@ -652,7 +652,7 @@ async function teacherCourse(id, tab){
     <h1 style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:${esc(course.color)}"></span>${esc(course.title)}</h1>
     <p class="sub">${esc(course.description)} ${course.archived ? '<span class="badge">Archivado</span>' : ''}</p>
     <div class="actions" style="margin-top:0"><button class="btn small" data-act="edit-course">Editar curso</button></div>
-    <nav class="tabs"><a href="#/curso/${id}" class="${tab==='tareas'?'on':''}">Tareas</a><a href="#/curso/${id}/clases" class="${tab==='clases'?'on':''}">Clases y asistencia</a><a href="#/curso/${id}/guia" class="${tab==='guia'?'on':''}">Guía</a><a href="#/curso/${id}/estudiantes" class="${tab==='estudiantes'?'on':''}">Estudiantes (${enrolls.length})</a></nav>`;
+    <nav class="tabs"><a href="#/curso/${id}" class="${tab==='tareas'?'on':''}">Tareas</a><a href="#/curso/${id}/clases" class="${tab==='clases'?'on':''}">Clases y asistencia</a>${/dj desde cero/i.test(course.title) ? `<a href="#/curso/${id}/tematicas" class="${tab==='tematicas'?'on':''}">Temáticas</a>` : ''}<a href="#/curso/${id}/estudiantes" class="${tab==='estudiantes'?'on':''}">Estudiantes (${enrolls.length})</a></nav>`;
 
   if (tab === 'clases'){
     const [sessions] = await Promise.all([api.sessions(id), staffList()]);
@@ -673,16 +673,10 @@ async function teacherCourse(id, tab){
       ${past.length ? `<div class="week">Pasadas</div><div class="list">${past.map(row).join('')}</div>` : ''}`;
   }
 
-  if (tab === 'guia'){
-    const guides = await api.guides(id).catch(() => []);
-    PAGE.guides = guides;
-    return head + `<div class="actions" style="margin-top:0"><button class="btn primary" data-act="new-guide">+ Subir guía (PDF)</button>${/dj desde cero/i.test(course.title) ? `<a class="btn" href="temas.html?c=${id}">🎛️ Ver temas interactivos</a>` : ''}</div>
-      <p class="note">Sube el PDF y el campus lo convierte en páginas que tus estudiantes leen aquí adentro. El PDF no se guarda ni se puede descargar: para verla tienen que entrar al campus.</p>
-      ${guides.length ? `<div class="list">${guides.map(g => `<div class="row"><div class="grow"><a href="#/guia/${g.id}"><b>${esc(g.title)}</b></a><div class="meta">${g.pages} páginas</div></div>
-        ${g.published ? '<span class="badge ok">Visible</span>' : '<span class="badge">Oculta</span>'}
-        <button class="btn small" data-act="toggle-guide" data-id="${g.id}">${g.published ? 'Ocultar' : 'Mostrar'}</button>
-        <button class="btn small danger" data-act="del-guide" data-id="${g.id}">Eliminar</button></div>`).join('')}</div>`
-      : '<div class="empty">Aún no hay guía en este curso.</div>'}`;
+  if (tab === 'tematicas'){
+    return head + `<div class="card"><h2 style="margin-top:0">🎛️ Temáticas interactivas</h2>
+      <p class="note">Cada temática tiene su resumen explicativo, una práctica interactiva (con mouse o con la controladora conectada por USB) y un repaso de 3 preguntas. Tus estudiantes la abren desde la página del curso.</p>
+      <div class="actions"><a class="btn primary" href="temas.html?c=${id}">Abrir temáticas</a></div></div>`;
   }
 
   if (tab === 'estudiantes'){
@@ -972,8 +966,7 @@ async function studentCourse(id){
   return `<div class="crumb"><a href="#/">${T('Inicio', 'Home')}</a> / ${T('Curso', 'Course')}</div>${coverDiv(course.image_url, 'course-cover')}
   <h1 style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:${esc(course.color)}"></span>${esc(course.title)}</h1>
   <p class="sub">${esc(course.description)}</p>
-  ${/dj desde cero/i.test(course.title) ? `<h2>${T('Temas interactivos', 'Interactive topics')}</h2><div class="list"><a class="row" href="temas.html?c=${course.id}"><div class="grow"><b>🎛️ ${T('Practica los temas del curso', 'Practice the course topics')}</b><div class="meta">${T('Escucha, mueve las perillas y conecta tu controladora', 'Listen, move the knobs and plug in your controller')}</div></div><span class="badge">${T('Abrir', 'Open')}</span></a></div>` : ''}
-  ${guides.length ? `<h2>${T('Guía del curso', 'Course guide')}</h2><div class="list">${guides.map(g => `<a class="row" href="#/guia/${g.id}"><div class="grow"><b>📘 ${esc(g.title)}</b><div class="meta">${g.pages} ${T('páginas', 'pages')}</div></div><span class="badge">${T('Abrir', 'Open')}</span></a>`).join('')}</div>` : ''}
+  ${/dj desde cero/i.test(course.title) ? `<h2>${T('Temáticas interactivas', 'Interactive topics')}</h2><div class="list"><a class="row" href="temas.html?c=${course.id}"><div class="grow"><b>🎛️ ${T('Temáticas del curso', 'Course topics')}</b><div class="meta">${T('Resumen de cada tema, práctica interactiva y repaso. Puedes conectar tu controladora.', 'Summary of each topic, interactive practice and review. You can plug in your controller.')}</div></div><span class="badge">${T('Abrir', 'Open')}</span></a></div>` : ''}
   ${assignments.length ? Object.keys(weeks).sort((a, b) => a - b).map(w => `<div class="week">${T('Semana', 'Week')} ${w}</div><div class="list">${weeks[w].map(a => `
     <a class="row" href="#/tarea/${a.id}"><div class="grow"><b>${esc(clsTitle(a.title))}</b><div class="meta">${a.due_date ? T('Entrega: ', 'Due: ') + fmtDate(a.due_date) : T('Sin fecha límite', 'No due date')}</div></div>${badge(a)}</a>`).join('')}</div>`).join('')
     : `<div class="empty">${T('Tu profe aún no ha publicado tareas en este curso.', 'Your teacher hasn’t posted any assignments in this course yet.')}</div>`}
