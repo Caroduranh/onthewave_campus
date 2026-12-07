@@ -141,6 +141,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .kv{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;font-size:15px}
 .kv li{padding:6px 10px;border-radius:10px;background:var(--p2)}.kv b{margin-right:6px}
 .notes{font-family:Archivo,sans-serif;font-weight:700;letter-spacing:.5px}.notes span{font-family:Inter,sans-serif;font-weight:400;font-size:13px;color:var(--mut)}
+.wv{height:auto}
+.seg button:disabled,.btn:disabled{opacity:.45;cursor:default}
 .prac{font-size:13px;font-weight:600;color:var(--gold);margin:4px 0 -4px}
 </style>
 
@@ -149,7 +151,7 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 {
 const TOPICS=[
  {id:'ritmo',m:'Módulo 1',t:'Ritmo, BPM y compás',d:'El pulso que se repite y su velocidad',live:true},
- {id:'onda',m:'Módulo 1',t:'Leer la onda',d:'Azules bajos, naranjas medios, blancos altos'},
+ {id:'onda',m:'Módulo 1',t:'Leer la onda',d:'Azules bajos, naranjas medios, blancos altos',live:true},
  {id:'loops',m:'Módulo 1',t:'Loops',d:'IN, OUT, X2 y 1/2'},
  {id:'cue',m:'Módulo 1',t:'CUE y Hot Cues',d:'Escuchar antes de lanzar'},
  {id:'camelot',m:'Módulo 2',t:'Tonalidad y Camelot',d:'Mezclas armónicas con la rueda'},
@@ -332,11 +334,113 @@ function bindEq(){
   bindQuiz('eq',QE);
 }
 
+/* ---------- TEMA: leer la onda (Rekordbox, 3 bandas) ---------- */
+function pad(out,t,root,len){const c=ac(),g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=1800;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.07,t+.3);g.gain.setValueAtTime(.07,t+len-.3);g.gain.linearRampToValueAtTime(.0001,t+len);
+  [1,1.19,1.5,2].forEach((r,i)=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=root*4*r;o.detune.value=i%2?7:-7;o.connect(f);o.start(t);o.stop(t+len+.05)});f.connect(g).connect(out)}
+const SONGS={
+ A:{name:'Canción A',root:55,style:'a',sec:[['Intro',8,'kh'],['Cuerpo',8,'full'],['Break',8,'brk'],['Cuerpo',8,'full'],['Outro',8,'kh']]},
+ B:{name:'Canción B',root:55,style:'b',sec:[['Intro',8,'kh'],['Cuerpo',16,'full'],['Outro',8,'kh']]}};
+function partsAt(song,bar){let b=0;for(const [n,len,p] of song.sec){if(bar<b+len)return {n,p,start:b,len};b+=len}return null}
+function songBars(song){return song.sec.reduce((a,s)=>a+s[1],0)}
+/* energía por semicorchea, como la dibuja Rekordbox: azul graves, naranja medios, blanco altos */
+function energy(song){const out=[],bars=songBars(song);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let s=0;s<bars*16;s++){const p=partsAt(song,s>>4).p,i=s%16,sub=i%4;let lo=0,mi=.06,hi=.08;
+    if(p!=='brk'){lo=[1,.82,.62,.46][sub];hi=sub===2?.6:i%2?.34:.22}
+    if(p==='full'){lo=Math.max(lo,.5+(i%2?0:.12));mi=.36+((i===4||i===12)?.38:0)+(song.style==='a'&&i===10?.3:0)+(song.style==='b'&&i%8===6?.3:0)}
+    if(p==='brk'){mi=.5+.12*Math.sin(s/9);hi=i%2?.3:.18}
+    out.push([lo*(.9+.1*rnd()),mi*(.88+.12*rnd()),hi*(.85+.15*rnd())])}return out}
+function zones(song){const z=[];let b=0;for(const [n,len,p] of song.sec){if(p==='brk')z.push([b,b+len]);b+=len}return z}
+function Track(song,opts={}){
+  const c=ac(),d={song,bpm:124,playing:false,step:0,next:0,timer:0,s0:0,t0:0,E:energy(song),bars:songBars(song)};
+  d.input=c.createGain();d.low=c.createBiquadFilter();d.low.type='lowshelf';d.low.frequency.value=220;
+  d.mid=c.createBiquadFilter();d.mid.type='peaking';d.mid.frequency.value=1000;d.mid.Q.value=.8;
+  d.high=c.createBiquadFilter();d.high.type='highshelf';d.high.frequency.value=4500;
+  d.vol=c.createGain();d.vol.gain.value=opts.vol??1;
+  d.input.connect(d.low).connect(d.mid).connect(d.high).connect(d.vol).connect(c.destination);
+  const spb=()=>60/d.bpm/4;d.spb=spb;
+  d.tick=()=>{while(d.playing&&d.next<c.currentTime+.12){const s=d.step,t=d.next,bar=s>>4,i=s%16;
+      if(bar>=d.bars){d.stop();d.onEnd&&d.onEnd();return}
+      const p=partsAt(song,bar).p;
+      if(p!=='brk'&&i%4===0)kick(d.input,t,i===0);
+      if(p!=='brk'){if(i%4===2)hat(d.input,t,.3);else if(i%2)hat(d.input,t,.1)}else if(i%4===2)hat(d.input,t,.12);
+      if(p==='full'){if(i===4||i===12)clap(d.input,t);const notes=song.style==='a'?[0,0,12,0,3,0,7,5]:[0,7,0,10,0,7,12,10];
+        if(i%2===0)bass(d.input,t,song.root*Math.pow(2,notes[(s/2)%8|0]/12),spb()*1.6);
+        if(song.style==='b'&&i%8===6)stab(d.input,t,song.root*2);if(song.style==='a'&&i===10)stab(d.input,t,song.root*2*1.335)}
+      if(p==='brk'&&i===0&&bar%2===0)pad(d.input,t,song.root,spb()*32);
+      d.next+=spb();d.step++}};
+  d.play=(from=0,at=c.currentTime+.06)=>{if(d.playing)d.stop();d.playing=true;d.step=from;d.next=at;d.s0=from;d.t0=at;d.timer=setInterval(d.tick,25);d.tick()};
+  d.stop=()=>{d.playing=false;clearInterval(d.timer)};
+  d.pos=()=>d.playing?Math.max(d.s0,Math.min(d.bars*16,d.s0+(c.currentTime-d.t0)/spb())):d.step;
+  d.kill=()=>{d.stop();try{d.vol.disconnect()}catch(e){}};
+  return d;
+}
+/* dibujo estilo Rekordbox: onda espejada; azul atrás, naranja en medio, blanco adelante */
+function drawWave(cv,tr,o={}){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#07080d';g.fillRect(0,0,W,H);
+  const E=tr.E,N=E.length,pos=tr.pos(),zoom=o.zoom,span=zoom?16*8:N,start=zoom?pos-span/2:0,cy=H/2,show=o.show||{lo:1,mi:1,hi:1};
+  if(o.zones)zones(tr.song).forEach(([a,b])=>{const x1=(a*16-start)/span*W,x2=(b*16-start)/span*W;g.fillStyle='rgba(52,211,153,.13)';g.fillRect(x1,0,x2-x1,H);g.strokeStyle='rgba(52,211,153,.8)';g.setLineDash([4,4]);g.strokeRect(x1+.5,.5,x2-x1-1,H-1);g.setLineDash([]);
+    if(!zoom&&x2-x1>70){g.fillStyle='#34d399';g.font='600 11px Inter,sans-serif';g.fillText('Sin azules: mezcla aquí',x1+6,13)}});
+  const layers=[['lo','#2f6df6',1],['mi','#f59e0b',.78],['hi','#f5f5f4',.42]];
+  for(const [k,col,sc] of layers){if(!show[k])continue;g.fillStyle=col;const idx=k==='lo'?0:k==='mi'?1:2;
+    for(let x=0;x<W;x++){const s0=start+x/W*span,s1=start+(x+1)/W*span;let v=0;for(let s=Math.floor(s0);s<Math.max(Math.floor(s0)+1,Math.ceil(s1));s++){if(s>=0&&s<N)v=Math.max(v,E[s][idx])}
+      const h=v*sc*(H*.46);if(h>0)g.fillRect(x,cy-h,1,h*2)}}
+  if(zoom){g.strokeStyle='rgba(255,255,255,.18)';for(let s=Math.ceil(start/4)*4;s<start+span;s+=4){const x=(s-start)/span*W;g.lineWidth=s%16===0?1.5:.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H*.12);g.moveTo(x,H*.88);g.lineTo(x,H);g.stroke()}
+    g.fillStyle='#C8202A';g.fillRect(W/2-1,0,2,H)}
+  else{let b=0;g.font='600 11px Inter,sans-serif';for(const [n,len] of tr.song.sec){const x=b*16/N*W;g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x,H-14,1,14);g.fillStyle='rgba(255,255,255,.75)';if(len*16/N*W>44)g.fillText(n,x+4,H-4);b+=len}
+    const x=pos/N*W;g.fillStyle='#C8202A';g.fillRect(x-1,0,2,H)}}
+function onda(){
+  return `<div class="lh"><h2>Leer la onda</h2><p>Así se ve una canción en Rekordbox: azul son los graves, naranja los medios y blanco los altos. Donde no hay azul, no hay bombo ni bajo: ahí puedes meter la otra canción.</p></div>
+  <div class="stage">
+    <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Canción A</h3><div class="row"><button class="btn play" id="wplayA" data-midi="d0.play">▶ Play</button></div></div>
+      <div class="fig wv" style="height:96px"><canvas id="wzA"></canvas></div>
+      <div class="fig wv" style="height:70px;margin-top:8px;cursor:pointer" title="Toca para mover la aguja"><canvas id="woA"></canvas></div>
+      <div class="row" style="margin-top:10px"><span class="lbl">Ver y escuchar solo:</span>
+        <div class="seg" id="solo"><button class="on" data-s="all">Todo</button><button data-s="lo" style="color:#5b8cff">Azul</button><button data-s="mi" style="color:#f59e0b">Naranja</button><button data-s="hi">Blanco</button></div></div>
+      <p class="note" style="margin-top:8px">Arriba ves la onda de cerca, como en el deck; abajo, la canción completa. Toca la onda de abajo para saltar a otra parte. Con "Solo azul" escuchas únicamente los graves.</p></div>
+    <div class="card"><h3>Reto: cambia de canción en el descanso</h3>
+      <p>La canción A arranca en el cuerpo. Espera a que su onda se quede sin azules (zona verde) y lanza la canción B. Después baja el fader de A antes de que vuelvan sus azules.</p>
+      <div class="lbl">Canción B</div><div class="fig wv" style="height:70px"><canvas id="woB"></canvas></div>
+      <div class="row" style="margin-top:12px"><button class="btn pri" id="rstart">▶ Empezar reto</button><button class="btn play" id="launchB" data-midi="d1.play" disabled>Lanzar canción B</button></div>
+      <div class="lbl" style="margin-top:12px">Fader de la canción A</div><input type="range" id="faderA" min="0" max="100" value="100" data-midi="d0.vol" aria-label="Fader canción A">
+      <ol class="steps" id="rsteps" style="margin-top:10px"><li>Empieza el reto: suena la canción A</li><li>Cuando A se quede sin azules, lanza la canción B</li><li>Baja el fader de A antes de que vuelvan sus azules</li></ol>
+      <div class="alert" id="ralert" hidden style="margin-top:10px"></div></div>
+    ${quiz('onda',QX.onda)}
+  </div>`;
+}
+function bindOnda(){
+  let A=Track(SONGS.A),B=Track(SONGS.B,{vol:1});decks.push(A,B);let show={lo:1,mi:1,hi:1},mode='explore',st=0,my=gen;
+  const setBtn=(b,on)=>{b.classList.toggle('on',on);b.textContent=on?'■ Stop':'▶ Play'};
+  const loop=()=>{if(my!==gen||!$('#wzA'))return;drawWave($('#wzA'),A,{zoom:1,show,zones:1});drawWave($('#woA'),A,{show,zones:1});drawWave($('#woB'),B,{});
+    if(mode==='challenge')judge();requestAnimationFrame(loop)};
+  $('#wplayA').onclick=()=>{if(A.playing){A.stop();setBtn($('#wplayA'),false)}else{A.play(Math.floor(A.step/16)*16>=A.bars*16?0:Math.floor(A.step/16)*16);setBtn($('#wplayA'),true)}};
+  A.onEnd=()=>setBtn($('#wplayA'),false);
+  $('#woA').onclick=e=>{const r=e.target.getBoundingClientRect(),bar=Math.floor((e.clientX-r.left)/r.width*A.bars);const was=A.playing;A.stop();A.step=bar*16;if(was)A.play(bar*16)};
+  document.querySelectorAll('#solo button').forEach(b=>b.onclick=()=>{const s=b.dataset.s;show=s==='all'?{lo:1,mi:1,hi:1}:{[s]:1};
+    document.querySelectorAll('#solo button').forEach(x=>x.classList.toggle('on',x===b));
+    ['lo','mi','hi'].forEach(k=>{const node=k==='lo'?A.low:k==='mi'?A.mid:A.high;node.gain.setTargetAtTime(show[k]?0:-40,ac().currentTime,.02)})});
+  const alert=(cls,txt)=>{const a=$('#ralert');a.hidden=false;a.className='alert '+cls;a.textContent=txt};
+  const mark=n=>{st=n;document.querySelectorAll('#rsteps li').forEach((li,i)=>li.classList.toggle('ok',i<n))};
+  $('#rstart').onclick=()=>{mode='challenge';B.stop();B.step=0;B.vol.gain.value=1;$('#faderA').value=100;A.vol.gain.value=1;show={lo:1,mi:1,hi:1};
+    document.querySelectorAll('#solo button').forEach(x=>x.classList.toggle('on',x.dataset.s==='all'));[A.low,A.mid,A.high].forEach(n=>n.gain.value=0);
+    A.play(8*16);setBtn($('#wplayA'),true);$('#launchB').disabled=false;$('#launchB').textContent='Lanzar canción B';$('#ralert').hidden=true;mark(1);$('#rstart').textContent='↺ Reiniciar reto'};
+  $('#launchB').onclick=()=>{if(mode!=='challenge'||B.playing||!A.playing)return;const c=ac(),pos=A.pos(),nb=Math.ceil(pos/4)*4,at=A.t0+(nb-A.s0)*A.spb();
+    B.play(0,Math.max(at,c.currentTime+.02));$('#launchB').disabled=true;$('#launchB').textContent='Canción B sonando';
+    const p=partsAt(SONGS.A,nb>>4);if(p&&p.p==='brk'){mark(2);alert('good','¡Bien! Entraste donde A no tiene azules. Ahora baja el fader de A antes de que vuelvan.')}
+    else alert('bad','Entraste mientras A tenía azules: chocan los kicks y los bajos. Reinicia el reto y espera la zona verde.')};
+  $('#faderA').oninput=e=>{A.vol.gain.setTargetAtTime(e.target.value/100,ac().currentTime,.03)};
+  function judge(){if(st!==2)return;const pos=A.pos(),p=partsAt(SONGS.A,Math.floor(pos/16)),fa=+$('#faderA').value;
+    if(fa<=10){mark(3);alert('good','¡Mezcla perfecta! Cambiaste de canción en el descanso y sacaste la A a tiempo.');st=3;if(!done.onda_r){done.onda_r=1;saveDone()}}
+    else if(p&&p.p!=='brk'){alert('bad','¡Volvieron los azules de A con el fader arriba! Chocan los bajos. Reinicia y baja el fader durante la zona verde.');st=9}}
+  loop();bindQuiz('onda',QX.onda);
+}
+
 function open(id){
   stopAll();current=id;drawCrate();const t=TOPICS.find(x=>x.id===id),L=$('#lesson');L.hidden=false;
   const sum=`<div class="card sum"><h3>Resumen</h3>${SUM[id]||''}</div>`;
   if(id==='ritmo'){L.innerHTML=ritmo();bindRitmo()}
   else if(id==='eq'){L.innerHTML=eq();bindEq()}
+  else if(id==='onda'){L.innerHTML=onda();bindOnda()}
   else{L.innerHTML=`<div class="lh"><h2>${t.t}</h2><p>${t.d}.</p></div><div class="stage"><div class="prac">Práctica interactiva</div><div class="card"><p style="margin:0">La práctica con sonido para esta temática viene pronto. Mientras tanto, lee el resumen y haz el repaso.</p></div>${quiz(id,QX[id])}</div>`;bindQuiz(id,QX[id])}
   const stg=L.querySelector('.stage');stg.insertAdjacentHTML('afterbegin',sum);
   const firstPrac=stg.children[1];if(firstPrac&&!firstPrac.classList.contains('prac'))firstPrac.insertAdjacentHTML('beforebegin','<div class="prac">Práctica interactiva</div>');
