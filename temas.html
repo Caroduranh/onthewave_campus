@@ -143,6 +143,24 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .notes{font-family:Archivo,sans-serif;font-weight:700;letter-spacing:.5px}.notes span{font-family:Inter,sans-serif;font-weight:400;font-size:13px;color:var(--mut)}
 .wv{height:auto}
 .seg button:disabled,.btn:disabled{opacity:.45;cursor:default}
+.rb{background:#0b0c11;border:1px solid #23283a;border-radius:18px;padding:12px;display:grid;gap:8px}
+.rbz{position:relative;height:92px;border-radius:10px;overflow:hidden;background:#07080d}.rbz canvas{position:absolute;inset:0;width:100%;height:100%}
+.rbz .rbn{position:absolute;left:8px;top:8px;z-index:1}
+.rbn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;font:900 14px Archivo,sans-serif;color:#fff}.rbn.d1{background:#2f6df6}.rbn.d2{background:#C8202A}
+.rbgrid{display:grid;grid-template-columns:minmax(0,1fr) 120px minmax(0,1fr);gap:10px;margin-top:4px}
+@media(max-width:700px){.rbgrid{grid-template-columns:1fr}.rbmix{order:3}}
+.rbdeck{background:#12151f;border:1px solid #23283a;border-radius:14px;padding:12px}
+.rbhd{display:flex;gap:10px;align-items:center}.rbhd b{font-family:Archivo,sans-serif;font-size:16px;color:#F6EFE2}
+.rbmeta{font-size:12px;color:#a39d97;font-variant-numeric:tabular-nums}
+.rbst{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#23283a;color:#a39d97;white-space:nowrap}.rbst.on{background:rgba(52,211,153,.18);color:#34d399}
+.rbbtns{display:flex;gap:14px;justify-content:center;margin-top:12px}
+.rbcue,.rbplay{width:64px;height:64px;border-radius:50%;background:#0b0c11;font-weight:900;font-family:Archivo,sans-serif}
+.rbcue{border:2px solid #f59e0b;color:#f59e0b;font-size:14px}.rbplay{border:2px solid #34d399;color:#34d399;font-size:22px}
+.rbplay.on{background:#34d399;color:#06281b;box-shadow:0 0 18px rgba(52,211,153,.5)}
+.rbmix{background:#12151f;border:1px solid #23283a;border-radius:14px;padding:10px;text-align:center}
+.rbfaders{display:flex;justify-content:center;gap:14px;margin-top:6px}.rbfaders label{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#a39d97}
+.rbfaders input{writing-mode:vertical-lr;direction:rtl;width:40px;height:120px}
+.rbsolo{margin-top:4px}
 .prac{font-size:13px;font-weight:600;color:var(--gold);margin:4px 0 -4px}
 </style>
 
@@ -390,48 +408,60 @@ function drawWave(cv,tr,o={}){const W=cv.clientWidth,H=cv.clientHeight,dpr=devic
   else{let b=0;g.font='600 11px Inter,sans-serif';for(const [n,len] of tr.song.sec){const x=b*16/N*W;g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x,H-14,1,14);g.fillStyle='rgba(255,255,255,.75)';if(len*16/N*W>44)g.fillText(n,x+4,H-4);b+=len}
     const x=pos/N*W;g.fillStyle='#C8202A';g.fillRect(x-1,0,2,H)}}
 function onda(){
-  return `<div class="lh"><h2>Leer la onda</h2><p>Así se ve una canción en Rekordbox: azul son los graves, naranja los medios y blanco los altos. Donde no hay azul, no hay bombo ni bajo: ahí puedes meter la otra canción.</p></div>
+  const deck=(n,s)=>`<div class="rbdeck"><div class="rbhd"><span class="rbn d${n}">${n}</span><div class="grow"><b>${s.name}</b><div class="rbmeta">124.0 BPM · 8A · <span id="t${n}">00:00</span> / <span id="r${n}">-00:00</span></div></div><span class="rbst" id="st${n}">En pausa</span></div>
+    <div class="fig" style="height:52px;margin-top:8px;cursor:pointer" title="Toca para mover la aguja"><canvas id="wo${n}"></canvas></div>
+    <div class="rbbtns"><button class="rbcue" id="cue${n}" data-midi="d${n-1}.cue">CUE</button><button class="rbplay" id="play${n}" data-midi="d${n-1}.play" aria-label="Play deck ${n}">▶</button></div></div>`;
+  return `<div class="lh"><h2>Leer la onda</h2><p>Así se ve una mezcla en Rekordbox: arriba la onda de cada deck, una sobre la otra. Azul son los graves, naranja los medios y blanco los altos. Donde no hay azul, no hay bombo ni bajo: ahí puedes meter la otra canción.</p></div>
   <div class="stage">
-    <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Canción A</h3><div class="row"><button class="btn play" id="wplayA" data-midi="d0.play">▶ Play</button></div></div>
-      <div class="fig wv" style="height:96px"><canvas id="wzA"></canvas></div>
-      <div class="fig wv" style="height:70px;margin-top:8px;cursor:pointer" title="Toca para mover la aguja"><canvas id="woA"></canvas></div>
-      <div class="row" style="margin-top:10px"><span class="lbl">Ver y escuchar solo:</span>
+    <div class="rb">
+      <div class="rbz"><span class="rbn d1">1</span><canvas id="wz1"></canvas></div>
+      <div class="rbz"><span class="rbn d2">2</span><canvas id="wz2"></canvas></div>
+      <div class="rbgrid">${deck(1,SONGS.A)}
+        <div class="rbmix"><div class="lbl">Mixer</div><div class="rbfaders"><label><input type="range" id="fd1" min="0" max="100" value="100" data-midi="d0.vol" aria-label="Fader canal 1"><span>CH 1</span></label><label><input type="range" id="fd2" min="0" max="100" value="100" data-midi="d1.vol" aria-label="Fader canal 2"><span>CH 2</span></label></div></div>
+        ${deck(2,SONGS.B)}</div>
+      <div class="row rbsolo"><span class="lbl">Deck 1, ver y escuchar solo:</span>
         <div class="seg" id="solo"><button class="on" data-s="all">Todo</button><button data-s="lo" style="color:#5b8cff">Azul</button><button data-s="mi" style="color:#f59e0b">Naranja</button><button data-s="hi">Blanco</button></div></div>
-      <p class="note" style="margin-top:8px">Arriba ves la onda de cerca, como en el deck; abajo, la canción completa. Toca la onda de abajo para saltar a otra parte. Con "Solo azul" escuchas únicamente los graves.</p></div>
+    </div>
+    <div class="card"><h3>Cómo se usan los botones</h3><ul class="kv"><li><b>▶ PLAY</b> arranca o pausa la canción de ese deck. Cuando el botón está verde y dice "Sonando", esa canción se escucha.</li><li><b>CUE</b> con la canción en pausa, guarda ese punto; con la canción sonando, la regresa a ese punto y la pausa.</li><li><b>CH 1 / CH 2</b> son los faders: el volumen de cada deck en la mezcla.</li><li>El Deck 2 siempre entra a tiempo con el Deck 1, en el siguiente golpe.</li></ul></div>
     <div class="card"><h3>Reto: cambia de canción en el descanso</h3>
-      <p>La canción A arranca en el cuerpo. Espera a que su onda se quede sin azules (zona verde) y lanza la canción B. Después baja el fader de A antes de que vuelvan sus azules.</p>
-      <div class="lbl">Canción B</div><div class="fig wv" style="height:70px"><canvas id="woB"></canvas></div>
-      <div class="row" style="margin-top:12px"><button class="btn pri" id="rstart">▶ Empezar reto</button><button class="btn play" id="launchB" data-midi="d1.play" disabled>Lanzar canción B</button></div>
-      <div class="lbl" style="margin-top:12px">Fader de la canción A</div><input type="range" id="faderA" min="0" max="100" value="100" data-midi="d0.vol" aria-label="Fader canción A">
-      <ol class="steps" id="rsteps" style="margin-top:10px"><li>Empieza el reto: suena la canción A</li><li>Cuando A se quede sin azules, lanza la canción B</li><li>Baja el fader de A antes de que vuelvan sus azules</li></ol>
+      <p>El Deck 1 arranca en el cuerpo de la Canción A. Mira la onda de arriba: cuando el Deck 1 se quede sin azules (zona verde), dale PLAY al Deck 2. Después baja el CH 1 antes de que vuelvan los azules del Deck 1.</p>
+      <div class="row"><button class="btn pri" id="rstart">▶ Empezar reto</button></div>
+      <ol class="steps" id="rsteps" style="margin-top:10px"><li>Empieza el reto: suena el Deck 1</li><li>Cuando el Deck 1 se quede sin azules, dale PLAY al Deck 2</li><li>Baja el CH 1 antes de que vuelvan los azules del Deck 1</li></ol>
       <div class="alert" id="ralert" hidden style="margin-top:10px"></div></div>
     ${quiz('onda',QX.onda)}
   </div>`;
 }
 function bindOnda(){
-  let A=Track(SONGS.A),B=Track(SONGS.B,{vol:1});decks.push(A,B);let show={lo:1,mi:1,hi:1},mode='explore',st=0,my=gen;
-  const setBtn=(b,on)=>{b.classList.toggle('on',on);b.textContent=on?'■ Stop':'▶ Play'};
-  const loop=()=>{if(my!==gen||!$('#wzA'))return;drawWave($('#wzA'),A,{zoom:1,show,zones:1});drawWave($('#woA'),A,{show,zones:1});drawWave($('#woB'),B,{});
-    if(mode==='challenge')judge();requestAnimationFrame(loop)};
-  $('#wplayA').onclick=()=>{if(A.playing){A.stop();setBtn($('#wplayA'),false)}else{A.play(Math.floor(A.step/16)*16>=A.bars*16?0:Math.floor(A.step/16)*16);setBtn($('#wplayA'),true)}};
-  A.onEnd=()=>setBtn($('#wplayA'),false);
-  $('#woA').onclick=e=>{const r=e.target.getBoundingClientRect(),bar=Math.floor((e.clientX-r.left)/r.width*A.bars);const was=A.playing;A.stop();A.step=bar*16;if(was)A.play(bar*16)};
+  const A=Track(SONGS.A),B=Track(SONGS.B);decks.push(A,B);const T=[null,A,B];let show={lo:1,mi:1,hi:1},mode='explore',st=0,my=gen;const cuept=[0,0,0];
+  const fmt=s=>{s=Math.max(0,s);const m=Math.floor(s/60),x=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+  const ui=()=>{for(const n of [1,2]){const t=T[n],p=$('#play'+n),pos=t.pos(),sec=pos*t.spb(),tot=t.bars*16*t.spb();
+      p.classList.toggle('on',t.playing);p.textContent=t.playing?'❚❚':'▶';$('#st'+n).textContent=t.playing?'Sonando':'En pausa';$('#st'+n).classList.toggle('on',t.playing);
+      $('#t'+n).textContent=fmt(sec);$('#r'+n).textContent='-'+fmt(tot-sec)}};
+  const loop=()=>{if(my!==gen||!$('#wz1'))return;drawWave($('#wz1'),A,{zoom:1,show,zones:1,col:'#3b82f6'});drawWave($('#wz2'),B,{zoom:1,zones:1});
+    drawWave($('#wo1'),A,{show,zones:1});drawWave($('#wo2'),B,{zones:1});ui();if(mode==='challenge')judge();requestAnimationFrame(loop)};
+  const start=(n)=>{const t=T[n],o=T[3-n],from=Math.floor(t.pos());if(from>=t.bars*16)t.step=cuept[n];
+    if(o.playing){const c=ac(),pos=o.pos(),nb=Math.ceil(pos/4)*4,at=o.t0+(nb-o.s0)*o.spb();const f=Math.round(t.step/4)*4;t.play(f,Math.max(at,c.currentTime+.02))}else t.play(Math.round(t.step/4)*4)};
+  const pause=n=>{const t=T[n];t.step=Math.floor(t.pos());t.stop()};
+  for(const n of [1,2]){const t=T[n];
+    $('#play'+n).onclick=()=>{if(t.playing)pause(n);else{start(n);if(n===2&&mode==='challenge')launched()}};
+    $('#cue'+n).onclick=()=>{if(t.playing){t.stop();t.step=cuept[n]}else{cuept[n]=Math.round(t.step/4)*4;t.step=cuept[n]}};
+    $('#wo'+n).onclick=e=>{const r=e.target.getBoundingClientRect(),bar=Math.floor((e.clientX-r.left)/r.width*t.bars);const was=t.playing;t.stop();t.step=bar*16;if(was)start(n)};
+    $('#fd'+n).oninput=e=>t.vol.gain.setTargetAtTime(e.target.value/100,ac().currentTime,.03);
+    t.onEnd=()=>{t.step=t.bars*16}}
   document.querySelectorAll('#solo button').forEach(b=>b.onclick=()=>{const s=b.dataset.s;show=s==='all'?{lo:1,mi:1,hi:1}:{[s]:1};
     document.querySelectorAll('#solo button').forEach(x=>x.classList.toggle('on',x===b));
     ['lo','mi','hi'].forEach(k=>{const node=k==='lo'?A.low:k==='mi'?A.mid:A.high;node.gain.setTargetAtTime(show[k]?0:-40,ac().currentTime,.02)})});
   const alert=(cls,txt)=>{const a=$('#ralert');a.hidden=false;a.className='alert '+cls;a.textContent=txt};
   const mark=n=>{st=n;document.querySelectorAll('#rsteps li').forEach((li,i)=>li.classList.toggle('ok',i<n))};
-  $('#rstart').onclick=()=>{mode='challenge';B.stop();B.step=0;B.vol.gain.value=1;$('#faderA').value=100;A.vol.gain.value=1;show={lo:1,mi:1,hi:1};
-    document.querySelectorAll('#solo button').forEach(x=>x.classList.toggle('on',x.dataset.s==='all'));[A.low,A.mid,A.high].forEach(n=>n.gain.value=0);
-    A.play(8*16);setBtn($('#wplayA'),true);$('#launchB').disabled=false;$('#launchB').textContent='Lanzar canción B';$('#ralert').hidden=true;mark(1);$('#rstart').textContent='↺ Reiniciar reto'};
-  $('#launchB').onclick=()=>{if(mode!=='challenge'||B.playing||!A.playing)return;const c=ac(),pos=A.pos(),nb=Math.ceil(pos/4)*4,at=A.t0+(nb-A.s0)*A.spb();
-    B.play(0,Math.max(at,c.currentTime+.02));$('#launchB').disabled=true;$('#launchB').textContent='Canción B sonando';
-    const p=partsAt(SONGS.A,nb>>4);if(p&&p.p==='brk'){mark(2);alert('good','¡Bien! Entraste donde A no tiene azules. Ahora baja el fader de A antes de que vuelvan.')}
-    else alert('bad','Entraste mientras A tenía azules: chocan los kicks y los bajos. Reinicia el reto y espera la zona verde.')};
-  $('#faderA').oninput=e=>{A.vol.gain.setTargetAtTime(e.target.value/100,ac().currentTime,.03)};
-  function judge(){if(st!==2)return;const pos=A.pos(),p=partsAt(SONGS.A,Math.floor(pos/16)),fa=+$('#faderA').value;
-    if(fa<=10){mark(3);alert('good','¡Mezcla perfecta! Cambiaste de canción en el descanso y sacaste la A a tiempo.');st=3;if(!done.onda_r){done.onda_r=1;saveDone()}}
-    else if(p&&p.p!=='brk'){alert('bad','¡Volvieron los azules de A con el fader arriba! Chocan los bajos. Reinicia y baja el fader durante la zona verde.');st=9}}
+  $('#rstart').onclick=()=>{mode='challenge';B.stop();B.step=0;cuept[2]=0;['fd1','fd2'].forEach(id=>{$('#'+id).value=100});A.vol.gain.value=1;B.vol.gain.value=1;
+    show={lo:1,mi:1,hi:1};document.querySelectorAll('#solo button').forEach(x=>x.classList.toggle('on',x.dataset.s==='all'));[A.low,A.mid,A.high].forEach(n=>n.gain.value=0);
+    A.play(8*16);$('#ralert').hidden=true;mark(1);$('#rstart').textContent='↺ Reiniciar reto';$('#wz1').scrollIntoView({behavior:'smooth',block:'center'})};
+  function launched(){if(st!==1||!A.playing)return;const nb=Math.ceil(A.pos()/4)*4,p=partsAt(SONGS.A,nb>>4);
+    if(p&&p.p==='brk'){mark(2);alert('good','¡Bien! El Deck 2 entró donde el Deck 1 no tiene azules. Ahora baja el CH 1 antes de que vuelvan.')}
+    else{alert('bad','Le diste PLAY al Deck 2 mientras el Deck 1 tenía azules: chocan los kicks y los bajos. Reinicia el reto y espera la zona verde.');st=9}}
+  function judge(){if(st!==2)return;const p=partsAt(SONGS.A,Math.floor(A.pos()/16));
+    if(+$('#fd1').value<=10||!A.playing){mark(3);alert('good','¡Mezcla perfecta! Cambiaste de canción en el descanso y sacaste el Deck 1 a tiempo.');st=3}
+    else if(p&&p.p!=='brk'){alert('bad','¡Volvieron los azules del Deck 1 con el CH 1 arriba! Chocan los bajos. Reinicia y baja el fader durante la zona verde.');st=9}}
   loop();bindQuiz('onda',QX.onda);
 }
 
