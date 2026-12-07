@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Temas · DJ desde cero · On the Wave Campus</title>
+<title>Temáticas · DJ desde cero · On the Wave Campus</title>
 <link rel="icon" href="favicon.png">
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,9 +39,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 </style>
 <header class="wrap top">
   <div class="crumb"><a id="back" href="./#/" style="color:var(--gold);text-decoration:none">← Volver al campus</a></div>
-  <h1>Temas del curso</h1>
-  <p>Cada tema se escucha y se toca. Dale play, mueve las perillas y al final responde tres preguntas para marcarlo como aprendido.</p>
-  <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt">0 de 7 temas</span></div>
+  <h1>Temáticas del curso</h1>
+  <p>Cada temática tiene un resumen para leer, una práctica para escuchar y tocar, y un repaso de tres preguntas para marcarla como aprendida.</p>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt">0 de 7 temáticas</span></div>
   <div class="midi" id="midi"><span class="dot" id="mdot"></span><span id="mtxt">Controladora no conectada</span>
     <button class="btn" id="mconn">🎛️ Conectar controladora</button><button class="btn" id="mlearn" hidden>Aprender controles</button></div>
   <div class="card learn" id="learnbox" hidden></div>
@@ -132,6 +132,16 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .quiz .opts button.right{border-color:var(--ok);background:rgba(52,211,153,.15)}
 .quiz .opts button.wrong{border-color:#f87171;background:rgba(248,113,113,.12)}
 .quiz .why{font-size:14px;color:var(--mut);margin-top:6px}
+.sum h3{font-size:22px;margin-bottom:12px}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.sg>div{background:var(--p1);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.sg h4{font-family:Archivo,sans-serif;font-size:17px;margin:0 0 6px}
+.sg p{color:var(--ink);opacity:.9;font-size:15px;margin:0 0 8px}
+.sg .tip{border-color:var(--gold)}
+.kv{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;font-size:15px}
+.kv li{padding:6px 10px;border-radius:10px;background:var(--p2)}.kv b{margin-right:6px}
+.notes{font-family:Archivo,sans-serif;font-weight:700;letter-spacing:.5px}.notes span{font-family:Inter,sans-serif;font-weight:400;font-size:13px;color:var(--mut)}
+.prac{font-size:13px;font-weight:600;color:var(--gold);margin:4px 0 -4px}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -155,10 +165,10 @@ function drawCrate(){
   const mods=[...new Set(TOPICS.map(t=>t.m))];
   $('#crate').innerHTML=mods.map(m=>`<div class="mod">${m}</div><div class="crate">${TOPICS.filter(t=>t.m===m).map(t=>`
     <button class="rec ${current===t.id?'on':''}" data-id="${t.id}"><i class="disc"></i>
-      <span class="tag ${done[t.id]?'done':t.live?'live':''}">${done[t.id]?'Aprendido':t.live?'Interactivo':'Próximamente'}</span>
+      <span class="tag ${done[t.id]?'done':t.live?'live':''}">${done[t.id]?'Aprendido':t.live?'Interactivo':'Resumen + repaso'}</span>
       <b>${t.t}</b><span>${t.d}</span></button>`).join('')}</div>`).join('');
   const n=TOPICS.filter(t=>done[t.id]).length;
-  $('#pbar').style.width=(n/TOPICS.length*100)+'%';$('#ptxt').textContent=`${n} de ${TOPICS.length} temas`;
+  $('#pbar').style.width=(n/TOPICS.length*100)+'%';$('#ptxt').textContent=`${n} de ${TOPICS.length} temáticas`;
   document.querySelectorAll('.rec').forEach(b=>b.onclick=()=>open(b.dataset.id));
 }
 
@@ -324,12 +334,64 @@ function bindEq(){
 
 function open(id){
   stopAll();current=id;drawCrate();const t=TOPICS.find(x=>x.id===id),L=$('#lesson');L.hidden=false;
+  const sum=`<div class="card sum"><h3>Resumen</h3>${SUM[id]||''}</div>`;
   if(id==='ritmo'){L.innerHTML=ritmo();bindRitmo()}
   else if(id==='eq'){L.innerHTML=eq();bindEq()}
-  else L.innerHTML=`<div class="lh"><h2>${t.t}</h2><p>${t.d}. Este tema se construye igual que "Ritmo, BPM y compás" y "EQ y filtros", con el contenido de tu guía.</p></div><div class="stage"><div class="card"><p>Próximamente.</p></div></div>`;
+  else{L.innerHTML=`<div class="lh"><h2>${t.t}</h2><p>${t.d}.</p></div><div class="stage"><div class="prac">Práctica interactiva</div><div class="card"><p style="margin:0">La práctica con sonido para esta temática viene pronto. Mientras tanto, lee el resumen y haz el repaso.</p></div>${quiz(id,QX[id])}</div>`;bindQuiz(id,QX[id])}
+  const stg=L.querySelector('.stage');stg.insertAdjacentHTML('afterbegin',sum);
+  const firstPrac=stg.children[1];if(firstPrac&&!firstPrac.classList.contains('prac'))firstPrac.insertAdjacentHTML('beforebegin','<div class="prac">Práctica interactiva</div>');
   L.scrollIntoView({behavior:'smooth',block:'start'});
   if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
 }
+/* ---------- RESÚMENES (de la guía de clases) ---------- */
+const SUM={
+ritmo:`<div class="sg"><div><h4>¿Qué es el ritmo?</h4><p>Es el patrón de sonidos que se repite en el tiempo. En la música electrónica el bombo (kick) suele marcar el tiempo 1 de cada compás. En la pantalla lo ves como picos de sonido alineados cada cierto tiempo.</p></div>
+<div><h4>¿Qué es el BPM?</h4><p>Beats Per Minute: pulsaciones por minuto. Es la velocidad de la canción; a más BPM, más rápida.</p>
+<ul class="kv"><li><b>60–90</b> lento · chill</li><li><b>90–120</b> medio · pop, house</li><li><b>120–140</b> rápido · house, techno</li><li><b>140+</b> muy rápido · techno, hardstyle</li></ul></div>
+<div><h4>¿Qué es el compás o bar?</h4><p>La división del tiempo en partes iguales que se repiten. El número de arriba dice cuántos tiempos tiene cada compás.</p>
+<ul class="kv"><li><b>4/4</b> 4 tiempos por compás (el más común)</li><li><b>3/4</b> 3 tiempos por compás (menos común)</li></ul></div></div>`,
+onda:`<div class="sg"><div><h4>La onda tiene colores</h4><p>Rekordbox pinta cada canción según sus frecuencias. Así sabes, sin escuchar, dónde está el bombo, dónde entran las voces y dónde brillan los platillos.</p></div>
+<div><h4>Los tres colores</h4><ul class="kv"><li><b style="color:var(--low)">Azul</b> bajos (LOW): sonidos graves, kicks, bajo</li><li><b style="color:var(--mid)">Naranja</b> medios (MID): voces, synths, cuerpo</li><li><b style="color:var(--hi)">Blanco</b> altos (HIGH): hats, brillo, detalles</li></ul></div>
+<div><h4>Para qué sirve</h4><p>Una zona muy azul es una parte con bombo y bajo fuertes; si de pronto el azul desaparece, viene un break. Leer los colores te ayuda a decidir cuándo entrar con la otra canción y qué perilla del EQ mover.</p></div></div>`,
+loops:`<div class="sg"><div><h4>¿Qué es un loop?</h4><p>Una sección de la canción que se repite automáticamente. Si haces un loop de 4 tiempos, Rekordbox repite esos mismos 4 tiempos una y otra vez.</p>
+<p>Sirve para extender una parte, mezclar con más tiempo, crear transiciones, mantener el ritmo y hacer performances.</p></div>
+<div><h4>Los botones del loop</h4><ul class="kv"><li><b>IN</b> marca el inicio: dónde empieza la repetición</li><li><b>OUT</b> marca el final: el loop queda activo y la canción empieza a repetirse</li><li><b>X2</b> duplica el tamaño: 4 → 8 → 16 beats. Perfecto para extender mezclas</li><li><b>1/2</b> reduce el tamaño: 8 → 4 → 2 beats. Útil para crear energía o efectos rápidos</li></ul></div>
+<div class="tip"><h4>Consejo importante</h4><p>Haz loops donde el compás esté estable, el kick esté claro y las líneas del grid estén alineadas. Si el grid está mal, el loop va a sonar fuera de tiempo.</p></div></div>`,
+cue:`<div class="sg"><div><h4>¿Qué es el CUE?</h4><p>Un marcador: guarda el punto exacto donde quieres empezar la canción. Se usa para iniciar una mezcla, preparar un drop o regresar rápido a un punto.</p></div>
+<div><h4>¿Cómo funciona?</h4><p>Cuando oprimes CUE, ese punto queda guardado. Mientras mantienes el botón presionado, la canción suena; cuando lo sueltas, regresa automáticamente al punto CUE. Así escuchas antes de lanzar la canción.</p></div>
+<div class="tip"><h4>Truco de DJs</h4><p>Mantén CUE oprimido para escuchar y, cuando quieras lanzar la canción, presiona PLAY. Así entra exactamente a tiempo.</p>
+<ul class="kv"><li><b>CUE</b> un punto principal</li><li><b>HOT CUE</b> puntos que puedes guardar en los pads</li></ul></div></div>`,
+camelot:`<div class="sg"><div><h4>Tonalidad</h4><p>Es el centro musical de una canción. Ayuda a que las mezclas suenen armónicas y limpias. Existen 12 notas:</p>
+<p class="notes">C · C# · D · D# · E · F · F# · G · G# · A · A# · B<br><span>Do · Do# · Re · Re# · Mi · Fa · Fa# · Sol · Sol# · La · La# · Si</span></p>
+<p>Solo hay dos tipos de tonalidad, mayor y menor, y se nombran así: nota + tipo. Ejemplo: <b>C# menor</b>.</p></div>
+<div><h4>Sistema Camelot</h4><p>Simplifica las tonalidades para DJs: números del 1 al 12 y una letra.</p><ul class="kv"><li><b>A</b> menor</li><li><b>B</b> mayor</li></ul>
+<p>Mezclan bien: el mismo número (8A ↔ 8B) y los números vecinos con la misma letra (8A ↔ 7A ↔ 9A).</p></div>
+<div class="tip"><h4>Camelot y energía</h4><p>Camelot te da compatibilidad armónica y te ayuda a mezclar limpio. La energía da el impacto emocional y controla la pista. Pero la energía no es solo Camelot: depende de la intensidad, el groove, la percusión, la tensión y la dinámica.</p></div></div>`,
+eq:`<div class="sg"><div><h4>¿Cómo funciona la EQ?</h4><p>Divide la música en 3 zonas y cada perilla controla una parte del sonido:</p>
+<ul class="kv"><li><b style="color:var(--low)">LOW</b> graves, kick, bajo</li><li><b style="color:var(--mid)">MID</b> voces, synths, cuerpo</li><li><b style="color:var(--hi)">HIGH</b> hats, brillo, detalles</li></ul></div>
+<div><h4>Transición con EQ: el EQ swap</h4><p>La idea es quitar frecuencias de una canción mientras introduces las de la otra. Así evitas que los sonidos choquen: no chocan los kicks, no chocan los bajos y la mezcla suena limpia.</p></div>
+<div><h4>¿Cómo funciona el FILTER?</h4><p>Hace un "corte" de ondas: decide qué frecuencias pasan y cuáles desaparecen.</p>
+<ul class="kv"><li><b>A la derecha · HIGH PASS</b> se cortan los graves; quedan medios y agudos. Suena más brillante, ligero y delgado</li><li><b>A la izquierda · LOW PASS</b> se cortan los agudos; quedan graves y medios. Suena más oscuro, profundo y "cerrado"</li></ul></div></div>`,
+fx:`<div class="sg"><div><h4>¿Qué son los efectos?</h4><p>Los efectos (FX) modifican temporalmente el sonido de una canción. Sirven para crear transiciones, generar tensión, rellenar espacios y hacer la mezcla más creativa.</p></div>
+<div><h4>Efectos de particiones rítmicas</h4><ul class="kv"><li><b>ECHO</b> repite el sonido varias veces</li><li><b>SPIRAL</b> como el Echo, pero cada repetición cambia de tono y se desvanece: sensación de caída, movimiento y espacio</li></ul></div>
+<div><h4>Particiones de tiempo</h4><p>Deciden cuándo se repite el eco.</p><ul class="kv"><li><b>1</b> un compás completo</li><li><b>3/4</b> tres tiempos</li><li><b>1/2</b> medio compás</li><li><b>1/4</b> un cuarto de tiempo</li><li><b>1/8</b> un octavo: eco corto y muy rápido, ideal para efectos creativos</li></ul></div></div>`};
+const QX={
+onda:[{q:'En la onda de Rekordbox, el color azul muestra…',o:['Los agudos','Los graves: kick y bajo','Las voces'],a:1,w:'Azul = bajos, naranja = medios, blanco = altos.'},
+ {q:'Las voces y los synths aparecen en…',o:['Naranja (medios)','Azul (bajos)','Blanco (altos)'],a:0,w:'Los medios son el cuerpo de la canción: voces y synths.'},
+ {q:'Si el azul desaparece de la onda, probablemente…',o:['La canción terminó','Viene un break sin bombo ni bajo','Subió el volumen'],a:1,w:'Sin azul no hay graves: es una parte sin kick, como un break.'}],
+loops:[{q:'¿Qué hace el botón OUT?',o:['Borra el loop','Marca el final y activa el loop','Duplica el loop'],a:1,w:'IN marca el inicio y OUT el final: el loop queda activo.'},
+ {q:'Tienes un loop de 8 beats y oprimes 1/2. ¿Cuántos beats queda?',o:['16','4','2'],a:1,w:'1/2 reduce a la mitad: 8 → 4.'},
+ {q:'¿Por qué un loop puede sonar fuera de tiempo?',o:['Porque el grid está mal alineado','Porque el volumen está alto','Porque usaste X2'],a:0,w:'Haz loops con el compás estable y el grid alineado.'}],
+cue:[{q:'¿Qué pasa cuando sueltas el botón CUE?',o:['La canción sigue sonando','La canción regresa al punto CUE','Se borra el CUE'],a:1,w:'Mientras lo mantienes suena; al soltar, vuelve al punto guardado.'},
+ {q:'El truco para entrar a tiempo es…',o:['Mantener CUE y presionar PLAY','Oprimir CUE dos veces','Subir el tempo'],a:0,w:'Escuchas con CUE oprimido y lanzas con PLAY.'},
+ {q:'¿Cuál es la diferencia entre CUE y HOT CUE?',o:['Son lo mismo','CUE es un punto principal; HOT CUE son puntos que guardas en los pads','HOT CUE es más fuerte'],a:1,w:'Puedes tener varios Hot Cues y saltar entre ellos.'}],
+camelot:[{q:'En Camelot, la letra A significa…',o:['Mayor','Menor','Agudo'],a:1,w:'A = menor, B = mayor.'},
+ {q:'Estás en 8A. ¿Cuál mezcla bien?',o:['3B','9A','12A'],a:1,w:'Mismo número o vecinos con la misma letra: 7A, 9A u 8B.'},
+ {q:'La energía de un set depende de…',o:['Solo de Camelot','La intensidad, el groove, la percusión, la tensión y la dinámica','Solo del BPM'],a:1,w:'Camelot ayuda a mezclar limpio, pero la energía es mucho más.'}],
+fx:[{q:'¿Qué hace el SPIRAL?',o:['Repite el sonido igual siempre','Repite y cada repetición cambia de tono y se desvanece','Corta los graves'],a:1,w:'Da sensación de caída, movimiento y espacio.'},
+ {q:'Una partición de 1/2 repite el eco cada…',o:['Medio compás','Un compás completo','Un octavo de tiempo'],a:0,w:'1 = compás completo, 1/2 = medio compás, 1/8 = muy rápido.'},
+ {q:'Los efectos sirven para…',o:['Cambiar la tonalidad para siempre','Crear transiciones, tensión y rellenar espacios','Organizar la música'],a:1,w:'Modifican el sonido de forma temporal.'}]};
+
 /* ---------- MIDI: Pioneer DDJ-FLX4 y otras controladoras ---------- */
 const CTRL=[['d0.play','Play del deck 1'],['d0.cue','CUE del deck 1'],['d0.high','HIGH del deck 1'],['d0.mid','MID del deck 1'],['d0.low','LOW del deck 1'],['d0.filter','FILTER (CFX) del deck 1'],['d0.vol','Fader de volumen del deck 1'],['d0.tempo','Tempo del deck 1'],
  ['d1.play','Play del deck 2'],['d1.high','HIGH del deck 2'],['d1.mid','MID del deck 2'],['d1.low','LOW del deck 2'],['d1.filter','FILTER (CFX) del deck 2'],['d1.vol','Fader de volumen del deck 2'],['xf','Crossfader']];
