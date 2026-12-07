@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temas · DJ desde cero · On the Wave Campus</title>
+<link rel="icon" href="favicon.png">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálido y directo, como una profe al lado del controlador.
+   IDEA: cada tema es un track en una caja de discos; al abrirlo se vuelve un deck que suena.
+   PICTURE: el aparato funcionando (metrónomo con luces de compás, mixer de 2 decks con perillas).
+   COLOUR/TYPE: noche del campus (#0E111C), dorado On the Wave, rojo para lo que suena; Archivo 900 + Inter.
+   LAYOUT: lista de temas arriba; la lección abre como un panel ancho con el aparato primero. */
+:root{color-scheme:dark;--bg:#0E111C;--p1:#161a28;--p2:#1e2335;--line:#2a3046;--ink:#F6EFE2;--mut:#a39d97;--gold:#D6B16A;--red:#C8202A;--low:#3b82f6;--mid:#f59e0b;--hi:#f5f5f4;--ok:#34d399}
+:root[data-theme=light]{color-scheme:light;--bg:#f4efe6;--p1:#fffaf2;--p2:#efe6d6;--line:#dccfb8;--ink:#1a1712;--mut:#6b6358;--gold:#9a7426;--hi:#57534e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-weight:900;line-height:1.05;text-wrap:balance;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-top:28px;padding-bottom:8px}
+.top .crumb{color:var(--mut);font-size:14px}
+.top h1{font-size:clamp(32px,6vw,52px);margin:6px 0 8px;text-transform:uppercase}
+.top p{color:var(--mut);max-width:62ch;margin:0}
+.prog{display:flex;align-items:center;gap:12px;margin:18px 0 6px;font-size:14px;color:var(--mut)}
+.bar{flex:1;max-width:320px;height:8px;border-radius:99px;background:var(--p2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
+.note{font-size:13px;color:var(--mut)}
+</style>
+<header class="wrap top">
+  <div class="crumb"><a id="back" href="./#/" style="color:var(--gold);text-decoration:none">← Volver al campus</a></div>
+  <h1>Temas del curso</h1>
+  <p>Cada tema se escucha y se toca. Dale play, mueve las perillas y al final responde tres preguntas para marcarlo como aprendido.</p>
+  <div class="prog"><div class="bar"><i id="pbar"></i></div><span id="ptxt">0 de 7 temas</span></div>
+  <div class="midi" id="midi"><span class="dot" id="mdot"></span><span id="mtxt">Controladora no conectada</span>
+    <button class="btn" id="mconn">🎛️ Conectar controladora</button><button class="btn" id="mlearn" hidden>Aprender controles</button></div>
+  <div class="card learn" id="learnbox" hidden></div>
+</header>
+<style>
+.midi{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--p1);font-size:14px}
+.midi .dot{width:10px;height:10px;border-radius:50%;background:var(--mut)}.midi .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.midi .btn{min-height:40px}
+.learn{margin-top:10px}.learn .now{font-family:Archivo,sans-serif;font-size:22px;font-weight:900;margin:6px 0}
+.learn ul{margin:8px 0 0;padding-left:18px;color:var(--mut);font-size:14px}.learn li.ok{color:var(--ok)}
+.mon{font-size:12px;color:var(--mut);font-family:ui-monospace,monospace}
+[data-midi].mhit{outline:2px solid var(--ok);outline-offset:2px}
+#gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:9;color:var(--mut)}
+</style>
+<div id="gate">Cargando…</div>
+
+<style>
+.mod{margin:26px 0 8px;font-size:13px;font-weight:600;color:var(--gold)}
+.crate{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.rec{position:relative;text-align:left;border:1px solid var(--line);background:var(--p1);border-radius:16px;padding:16px 16px 16px 74px;min-height:96px;transition:border-color .2s,transform .2s}
+.rec:hover{border-color:var(--gold);transform:translateY(-2px)}
+.rec.on{border-color:var(--gold);background:var(--p2)}
+.rec .disc{position:absolute;left:14px;top:16px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,var(--gold) 0 5px,#0b0d15 6px 9px,#1b1f2e 10px 12px,#0b0d15 13px 15px,#1b1f2e 16px 18px,#0b0d15 19px);box-shadow:0 2px 0 rgba(0,0,0,.4)}
+.rec.on .disc{animation:spin 1.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rec b{display:block;font-family:Archivo,sans-serif;font-size:17px}
+.rec span{font-size:13px;color:var(--mut)}
+.rec .tag{display:inline-block;margin-bottom:6px;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--p2);color:var(--mut)}
+.rec .tag.live{background:var(--red);color:#fff}.rec .tag.done{background:var(--ok);color:#06281b}
+</style>
+<main class="wrap">
+  <div id="crate"></div>
+
+<style>
+.lesson{margin:28px 0 60px;border:1px solid var(--line);border-radius:22px;background:var(--p1);overflow:hidden}
+.lh{padding:22px clamp(16px,3vw,28px) 6px}
+.lh h2{font-size:clamp(28px,4.5vw,40px);text-transform:uppercase}
+.lh p{color:var(--mut);margin:6px 0 0;max-width:68ch}
+.stage{padding:18px clamp(16px,3vw,28px);display:grid;gap:16px}
+.card{background:var(--p2);border-radius:16px;padding:18px}
+.card h3{font-size:19px;margin-bottom:6px}
+.card p{margin:0 0 10px;color:var(--mut);font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--p1);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1a1408}
+.btn.play.on{background:var(--red);border-color:var(--red);color:#fff}
+.big{font-family:Archivo,sans-serif;font-weight:900;font-size:clamp(48px,11vw,88px);line-height:1}
+.lbl{font-size:13px;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--gold);height:44px}
+.beats{display:grid;gap:8px;margin:14px 0}
+.beat{aspect-ratio:1;max-height:90px;border-radius:14px;background:var(--p1);border:1px solid var(--line);display:grid;place-items:center;font-family:Archivo,sans-serif;font-weight:900;font-size:24px;color:var(--mut);transition:background .05s}
+.beat.one{border-color:var(--gold)}
+.beat.hit{background:var(--gold);color:#1a1408}.beat.one.hit{background:var(--red);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:transparent;min-height:44px;padding:0 16px;font-weight:600}
+.seg button.on{background:var(--gold);color:#1a1408}
+.genre{font-weight:600;color:var(--gold)}
+.tap{width:100%;min-height:120px;border-radius:18px;border:2px dashed var(--gold);background:transparent;font-family:Archivo,sans-serif;font-weight:900;font-size:22px}
+.tap:active{background:var(--gold);color:#1a1408}
+.res{font-weight:600}.res.good{color:var(--ok)}.res.bad{color:#f87171}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+</style>
+  <section class="lesson" id="lesson" hidden></section>
+</main>
+
+<style>
+.deck{background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:14px}
+.deck .dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.deck .dh b{font-family:Archivo,sans-serif;font-size:20px}
+.eq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.k{display:flex;flex-direction:column;align-items:center;gap:4px}
+.k input{writing-mode:vertical-lr;direction:rtl;width:44px;height:130px}
+.k .n{font-size:12px;font-weight:600}
+.k .v{font-size:12px;color:var(--mut);white-space:nowrap}
+.kill{border:1px solid var(--line);background:transparent;border-radius:8px;min-height:32px;font-size:12px;padding:0 8px}
+.kill.on{background:var(--red);border-color:var(--red);color:#fff}
+.fig{position:relative;height:150px;border-radius:12px;background:#0a0c14;overflow:hidden;margin-top:10px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.xf{margin-top:12px}
+.alert{padding:10px 14px;border-radius:12px;font-weight:600;font-size:15px}
+.alert.bad{background:rgba(200,32,42,.18);color:#fca5a5}.alert.good{background:rgba(52,211,153,.15);color:var(--ok)}
+.steps{margin:0;padding-left:20px;color:var(--mut);font-size:15px}.steps li.ok{color:var(--ok)}
+.quiz .q{margin:0 0 14px}.quiz .q b{display:block;margin-bottom:8px}
+.quiz .opts{display:grid;gap:8px}
+.quiz .opts button{text-align:left;border:1px solid var(--line);background:var(--p1);border-radius:12px;min-height:44px;padding:8px 14px}
+.quiz .opts button.right{border-color:var(--ok);background:rgba(52,211,153,.15)}
+.quiz .opts button.wrong{border-color:#f87171;background:rgba(248,113,113,.12)}
+.quiz .why{font-size:14px;color:var(--mut);margin-top:6px}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+{
+const TOPICS=[
+ {id:'ritmo',m:'Módulo 1',t:'Ritmo, BPM y compás',d:'El pulso que se repite y su velocidad',live:true},
+ {id:'onda',m:'Módulo 1',t:'Leer la onda',d:'Azules bajos, naranjas medios, blancos altos'},
+ {id:'loops',m:'Módulo 1',t:'Loops',d:'IN, OUT, X2 y 1/2'},
+ {id:'cue',m:'Módulo 1',t:'CUE y Hot Cues',d:'Escuchar antes de lanzar'},
+ {id:'camelot',m:'Módulo 2',t:'Tonalidad y Camelot',d:'Mezclas armónicas con la rueda'},
+ {id:'eq',m:'Módulo 2',t:'EQ y filtros',d:'Low, mid, high y el EQ swap',live:true},
+ {id:'fx',m:'Módulo 2',t:'Efectos',d:'Echo, Spiral y sus particiones'}];
+const $=s=>document.querySelector(s);
+let done={},DKEY='otw-temas';
+const loadDone=()=>{try{done=JSON.parse(localStorage.getItem(DKEY)||'{}')}catch(e){done={}}};
+const saveDone=()=>{try{localStorage.setItem(DKEY,JSON.stringify(done))}catch(e){}};
+let current=null;
+
+function drawCrate(){
+  const mods=[...new Set(TOPICS.map(t=>t.m))];
+  $('#crate').innerHTML=mods.map(m=>`<div class="mod">${m}</div><div class="crate">${TOPICS.filter(t=>t.m===m).map(t=>`
+    <button class="rec ${current===t.id?'on':''}" data-id="${t.id}"><i class="disc"></i>
+      <span class="tag ${done[t.id]?'done':t.live?'live':''}">${done[t.id]?'Aprendido':t.live?'Interactivo':'Próximamente'}</span>
+      <b>${t.t}</b><span>${t.d}</span></button>`).join('')}</div>`).join('');
+  const n=TOPICS.filter(t=>done[t.id]).length;
+  $('#pbar').style.width=(n/TOPICS.length*100)+'%';$('#ptxt').textContent=`${n} de ${TOPICS.length} temas`;
+  document.querySelectorAll('.rec').forEach(b=>b.onclick=()=>open(b.dataset.id));
+}
+
+/* ---------- audio: un loop de house sintetizado ---------- */
+let ctx=null;
+function ac(){ if(!ctx) ctx=new (window.AudioContext||window.webkitAudioContext)(); if(ctx.state==='suspended') ctx.resume(); return ctx; }
+let noiseBuf=null;
+function noise(){ if(noiseBuf) return noiseBuf; const c=ac(),b=c.createBuffer(1,c.sampleRate*.5,c.sampleRate),d=b.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1; return noiseBuf=b; }
+function kick(out,t,acc){const c=ac(),o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(acc?160:140,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);g.gain.setValueAtTime(acc?1:.85,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(out);o.start(t);o.stop(t+.4)}
+function hat(out,t,v=.25){const c=ac(),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noise();f.type='highpass';f.frequency.value=7500;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+.08)}
+function clap(out,t){const c=ac(),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=noise();f.type='bandpass';f.frequency.value=1500;f.Q.value=.8;g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+.2)}
+function bass(out,t,hz,len){const c=ac(),o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=hz;f.type='lowpass';f.frequency.value=380;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.32,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(f).connect(g).connect(out);o.start(t);o.stop(t+len+.02)}
+function stab(out,t,root){const c=ac(),g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.09,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.25);[1,1.19,1.5].forEach(r=>{const o=c.createOscillator();o.type='square';o.frequency.value=root*r*2;o.connect(g);o.start(t);o.stop(t+.3)});g.connect(out)}
+
+/* Un "deck": su propio tempo, cadena de EQ/filtro y analizador */
+function Deck(opts){
+  const c=ac(),d={bpm:opts.bpm||124,meter:4,playing:false,step:0,next:0,timer:0,onBeat:null,root:opts.root||55,style:opts.style||'a'};
+  d.input=c.createGain();
+  d.low=c.createBiquadFilter();d.low.type='lowshelf';d.low.frequency.value=220;
+  d.mid=c.createBiquadFilter();d.mid.type='peaking';d.mid.frequency.value=1000;d.mid.Q.value=.8;
+  d.high=c.createBiquadFilter();d.high.type='highshelf';d.high.frequency.value=4500;
+  d.filt=c.createBiquadFilter();d.filt.type='allpass';
+  d.vol=c.createGain();d.vol.gain.value=opts.vol??1;
+  d.an=c.createAnalyser();d.an.fftSize=2048;d.an.smoothingTimeConstant=.78;
+  d.input.connect(d.low).connect(d.mid).connect(d.high).connect(d.filt).connect(d.vol).connect(d.an).connect(opts.out||c.destination);
+  d.tick=()=>{const spb=60/d.bpm/4;while(d.next<c.currentTime+.12){const s=d.step,t=d.next,perBar=d.meter*4,inBar=s%perBar,beat=Math.floor(inBar/4);
+      if(inBar%4===0){kick(d.input,t,beat===0); if(d.onBeat){const ms=(t-c.currentTime)*1000;setTimeout(()=>d.onBeat(beat),Math.max(0,ms))}}
+      if(opts.full!==false){ if(inBar%4===2) hat(d.input,t,.3); else if(inBar%2===1) hat(d.input,t,.1);
+        if(d.meter===4&&(beat===1||beat===3)&&inBar%4===0) clap(d.input,t);
+        const notes=d.style==='a'?[0,0,12,0,3,0,7,5]:[0,7,0,10,0,7,12,10];
+        if(inBar%2===0) bass(d.input,t+.0,d.root*Math.pow(2,notes[(s/2)%8|0]/12),spb*1.6);
+        if(d.style==='b'&&inBar%8===6) stab(d.input,t,d.root*2); if(d.style==='a'&&inBar%16===10) stab(d.input,t,d.root*2*1.335)}
+      d.next+=spb;d.step++;}};
+  d.play=()=>{ac();if(d.playing)return;d.playing=true;d.step=0;d.next=c.currentTime+.06;d.timer=setInterval(d.tick,25);d.tick()};
+  d.stop=()=>{d.playing=false;clearInterval(d.timer)};
+  d.setEq=(band,db)=>{const n=d[band];n.gain.setTargetAtTime(db,c.currentTime,.02)};
+  d.setFilter=v=>{ // -1 = low pass total, 0 = abierto, +1 = high pass total
+    if(Math.abs(v)<.04){d.filt.type='allpass';return}
+    if(v<0){d.filt.type='lowpass';d.filt.frequency.setTargetAtTime(20000*Math.pow(150/20000,-v),c.currentTime,.03)}
+    else{d.filt.type='highpass';d.filt.frequency.setTargetAtTime(30*Math.pow(8000/30,v),c.currentTime,.03)}
+    d.filt.Q.value=1.4};
+  d.kill=()=>{d.stop();try{d.vol.disconnect();d.an.disconnect()}catch(e){}};
+  return d;
+}
+const decks=[];
+let gen=0;
+function stopAll(){decks.forEach(d=>d.kill());decks.length=0;gen++}
+
+/* ---------- espectro con los colores de la onda ---------- */
+function spectrum(cv,an){
+  const g=cv.getContext('2d'),data=new Uint8Array(an.frequencyBinCount),my=gen;
+  const loop=()=>{if(my!==gen||!cv.isConnected)return;const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+    if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);an.getByteFrequencyData(data);
+    const nyq=ac().sampleRate/2,bars=Math.max(24,Math.floor(W/7));
+    for(let i=0;i<bars;i++){const f=20*Math.pow(1000,i/bars),bin=Math.min(data.length-1,Math.round(f/nyq*data.length)),v=data[bin]/255,h=v*H*.92;
+      g.fillStyle=f<250?'#3b82f6':f<3500?'#f59e0b':'#f5f5f4';g.fillRect(i*W/bars+1,H-h,W/bars-2,h)}
+    requestAnimationFrame(loop)};
+  loop();
+}
+
+/* ---------- quiz ---------- */
+function quiz(id,qs){
+  return `<div class="card quiz" id="quiz"><h3>Repaso</h3>${qs.map((q,i)=>`<div class="q" data-i="${i}"><b>${i+1}. ${q.q}</b>
+    <div class="opts">${q.o.map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div><div class="why" hidden>${q.w}</div></div>`).join('')}
+    <div class="res" id="qres"></div></div>`;
+}
+function bindQuiz(id,qs){
+  let right=0,answered=0;
+  document.querySelectorAll('#quiz .q').forEach(el=>{const q=qs[el.dataset.i];
+    el.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(el.dataset.done)return;el.dataset.done=1;answered++;
+      const ok=+b.dataset.j===q.a;if(ok)right++;b.classList.add(ok?'right':'wrong');el.querySelectorAll('button')[q.a].classList.add('right');el.querySelector('.why').hidden=false;
+      if(answered===qs.length){const r=$('#qres');if(right===qs.length){done[id]=1;saveDone();r.className='res good';r.textContent='¡Tema aprendido! Ya quedó marcado.';drawCrate()}
+        else{r.className='res bad';r.innerHTML=`${right} de ${qs.length}. <button class="btn" id="again">Intentar de nuevo</button>`;$('#again').onclick=()=>open(id)}}})});
+}
+
+/* ---------- TEMA: ritmo, BPM y compás ---------- */
+const genreOf=b=>b<90?'Lento · chill':b<120?'Medio · pop, house lento':b<140?'Rápido · house, techno':'Muy rápido · techno, hardstyle';
+function ritmo(){
+  return `<div class="lh"><h2>Ritmo, BPM y compás</h2><p>El ritmo es el patrón que se repite en el tiempo. En la electrónica el bombo (kick) marca cada tiempo, y el primero de cada compás es el más fuerte.</p></div>
+  <div class="stage">
+    <div class="card"><div class="row" style="justify-content:space-between;align-items:flex-end">
+      <div><div class="lbl">Velocidad</div><div class="big"><span id="bpmv">124</span> <span style="font-size:.35em">BPM</span></div><div class="genre" id="gen"></div></div>
+      <div class="row"><div class="seg" id="meter"><button class="on" data-m="4">4/4</button><button data-m="3">3/4</button></div>
+      <button class="btn play" id="play" data-midi="d0.play">▶ Play</button></div></div>
+      <div class="beats" id="beats"></div>
+      <input type="range" id="bpm" min="60" max="160" value="124" aria-label="BPM" data-midi="d0.tempo">
+      <div class="row" style="justify-content:space-between" ><span class="lbl">60 · chill</span><span class="lbl">90</span><span class="lbl">120</span><span class="lbl">140</span><span class="lbl">160 · hardstyle</span></div>
+      <p style="margin-top:10px">El <b>1</b> en rojo es el inicio del compás. Cambia a 3/4 y escucha cómo el compás se vuelve más corto: 3 tiempos en vez de 4.</p></div>
+    <div class="two">
+      <div class="card"><h3>Adivina el BPM</h3><p>Suena un loop a una velocidad secreta. Toca el botón siguiendo el bombo y mira qué tan cerca quedas.</p>
+        <div class="row"><button class="btn pri" id="mys">▶ Loop secreto</button><span class="res" id="mysr"></span></div></div>
+      <div class="card"><button class="tap" id="tap" data-midi="d0.cue">TAP <span style="font-size:13px;font-weight:500;display:block">o toca CUE en tu controladora</span></button><div class="row" style="justify-content:space-between;margin-top:10px"><span class="lbl">Tu BPM</span><b class="big" style="font-size:40px" id="tapv">—</b></div></div>
+    </div>
+    ${quiz('ritmo',QR)}
+  </div>`;
+}
+const QR=[{q:'¿Qué significa BPM?',o:['Bass Per Mix','Beats Per Minute: pulsaciones por minuto','Bar Per Measure'],a:1,w:'Es la velocidad de la canción: más BPM, más rápida.'},
+ {q:'Un tema de techno suele estar entre…',o:['60 y 90 BPM','90 y 110 BPM','120 y 140 BPM'],a:2,w:'House y techno viven entre 120 y 140 BPM, según la guía.'},
+ {q:'En un compás 4/4, ¿cuántos tiempos hay?',o:['3','4','8'],a:1,w:'El número de arriba indica cuántos tiempos tiene cada compás.'}];
+function bindRitmo(){
+  const d=Deck({bpm:124});decks.push(d);let secret=0,taps=[];
+  const beats=()=>{$('#beats').style.gridTemplateColumns=`repeat(${d.meter},minmax(0,1fr))`;$('#beats').innerHTML=Array.from({length:d.meter},(_,i)=>`<div class="beat ${i?'':'one'}">${i+1}</div>`).join('')};
+  beats();$('#gen').textContent=genreOf(124);
+  d.onBeat=b=>{const el=$('#beats').children[b];if(!el)return;el.classList.add('hit');setTimeout(()=>el.classList.remove('hit'),110)};
+  $('#play').onclick=()=>{if(d.playing){d.stop();$('#play').classList.remove('on');$('#play').textContent='▶ Play'}else{secret=0;d.bpm=+$('#bpm').value;d.play();$('#play').classList.add('on');$('#play').textContent='■ Stop';$('#mysr').textContent=''}};
+  $('#bpm').oninput=e=>{d.bpm=+e.target.value;$('#bpmv').textContent=d.bpm;$('#gen').textContent=genreOf(d.bpm);secret=0};
+  document.querySelectorAll('#meter button').forEach(b=>b.onclick=()=>{d.meter=+b.dataset.m;document.querySelectorAll('#meter button').forEach(x=>x.classList.toggle('on',x===b));beats()});
+  $('#mys').onclick=()=>{secret=Math.round(85+Math.random()*60);d.bpm=secret;$('#bpmv').textContent='?';$('#gen').textContent='Escucha y toca el TAP';if(!d.playing){d.play();$('#play').classList.add('on');$('#play').textContent='■ Stop'}taps=[];$('#tapv').textContent='—';$('#mysr').textContent='Toca el TAP con el bombo…'};
+  $('#tap').onclick=()=>{const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2000)taps=[];taps.push(now);if(taps.length>8)taps.shift();
+    if(taps.length<3){$('#tapv').textContent='…';return}
+    const avg=(taps[taps.length-1]-taps[0])/(taps.length-1),bpm=Math.round(60000/avg);$('#tapv').textContent=bpm;
+    if(secret&&taps.length>=5){const diff=Math.abs(bpm-secret);const r=$('#mysr');r.className='res '+(diff<=3?'good':'bad');r.textContent=diff<=3?`¡Exacto! Era ${secret} BPM`:`Era ${secret} BPM · te faltaron ${diff}`;$('#bpmv').textContent=secret;$('#gen').textContent=genreOf(secret)}};
+  bindQuiz('ritmo',QR);
+}
+
+/* ---------- TEMA: EQ y filtros ---------- */
+const QE=[{q:'¿Qué controla la perilla LOW?',o:['Voces y synths','Graves: kick y bajo','Hats y brillo'],a:1,w:'LOW = graves, MID = voces y cuerpo, HIGH = hats y brillo.'},
+ {q:'Giras el FILTER a la derecha (high pass). ¿Qué pasa?',o:['Se cortan los graves y suena más delgado','Se cortan los agudos y suena más oscuro','Sube el volumen'],a:0,w:'El high pass deja pasar los altos y corta los graves: el sonido queda más ligero.'},
+ {q:'En un EQ swap…',o:['Subes los graves de las dos canciones','Quitas frecuencias de una mientras metes las de la otra','Apagas una canción de golpe'],a:1,w:'Así no chocan los kicks ni los bajos y la mezcla suena limpia.'}];
+function deckUI(n,name){return `<div class="deck"><div class="dh"><b>Deck ${name}</b><button class="btn play" data-play="${n}" data-midi="d${n}.play">▶ Play</button></div>
+  <div class="eq">${['high','mid','low'].map(b=>`<div class="k"><span class="n" style="color:var(--${b==='high'?'hi':b})">${b.toUpperCase()}</span><input type="range" min="-30" max="6" step="1" value="0" data-center="0" data-d="${n}" data-b="${b}" data-midi="d${n}.${b}" aria-label="${b} deck ${name}"><span class="v" id="v${n}${b}">0 dB</span><button class="kill" data-k="${n}${b}">Kill</button></div>`).join('')}
+  <div class="k"><span class="n">FILTER</span><input type="range" min="-100" max="100" value="0" data-d="${n}" data-b="filter" data-midi="d${n}.filter" aria-label="filter deck ${name}"><span class="v" id="v${n}filter">abierto</span><span class="lbl" style="font-size:11px;text-align:center">↑ HPF<br>↓ LPF</span></div></div>
+  <div class="fig"><canvas id="cv${n}"></canvas></div></div>`}
+function eq(){
+  return `<div class="lh"><h2>EQ y filtros</h2><p>La EQ divide la música en 3 zonas. Cada perilla controla una parte del sonido y el filtro "recorta" las ondas que no quieres que pasen.</p></div>
+  <div class="stage">
+    <div class="legend"><span><i style="background:var(--low)"></i>LOW · kick y bajo</span><span><i style="background:var(--mid)"></i>MID · voces y synths</span><span><i style="background:var(--hi)"></i>HIGH · hats y brillo</span></div>
+    <div class="two">${deckUI(0,'A')}${deckUI(1,'B')}</div>
+    <div class="card"><div class="lbl">Volumen de cada deck</div><div class="two" style="gap:12px">
+      <input type="range" id="volA" min="0" max="100" value="100" aria-label="Volumen deck A" data-midi="d0.vol"><input type="range" id="volB" min="0" max="100" value="0" aria-label="Volumen deck B" data-midi="d1.vol"></div>
+      <div class="lbl" style="margin-top:8px">Crossfader</div><input type="range" id="xf" min="0" max="100" value="50" aria-label="Crossfader" data-midi="xf">
+      <div class="alert" id="clash" hidden></div></div>
+    <div class="card"><h3>Reto: tu primer EQ swap</h3><p>Pon a sonar los dos decks y sigue los pasos. Si los bajos chocan, te aviso.</p>
+      <ol class="steps" id="steps"><li>Dale play al Deck A y al Deck B</li><li>En el Deck B baja el LOW (o dale Kill)</li><li>Sube el volumen del Deck B</li><li>En un solo movimiento: baja el LOW de A y sube el LOW de B</li><li>Baja el volumen del Deck A: ¡mezcla terminada!</li></ol></div>
+    ${quiz('eq',QE)}
+  </div>`;
+}
+function bindEq(){
+  const A=Deck({bpm:124,root:55,style:'a',vol:1}),B=Deck({bpm:124,root:55,style:'b',vol:0});decks.push(A,B);const D=[A,B];
+  spectrum($('#cv0'),A.an);spectrum($('#cv1'),B.an);
+  const st={low:[0,0],kill:{}};let stepI=0;
+  const lowOf=n=>st.kill[n+'low']?-40:+document.querySelector(`[data-d="${n}"][data-b="low"]`).value;
+  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const d=D[b.dataset.play];if(d.playing){d.stop();b.classList.remove('on');b.textContent='▶ Play'}else{
+    const other=D[1-b.dataset.play];if(other.playing){d.next=other.next;d.step=other.step;d.playing=true;d.timer=setInterval(d.tick,25)}else d.play();b.classList.add('on');b.textContent='■ Stop'}check()});
+  document.querySelectorAll('.eq input').forEach(i=>i.oninput=()=>{const n=+i.dataset.d,b=i.dataset.b,v=+i.value,d=D[n];
+    if(b==='filter'){d.setFilter(v/100);$(`#v${n}filter`).textContent=Math.abs(v)<4?'abierto':v>0?'HPF '+v+'%':'LPF '+(-v)+'%'}
+    else{if(!st.kill[n+b])d.setEq(b,v);$(`#v${n}${b}`).textContent=(v>0?'+':'')+v+' dB'}check()});
+  document.querySelectorAll('.kill').forEach(k=>k.onclick=()=>{const key=k.dataset.k,n=+key[0],b=key.slice(1);st.kill[key]=!st.kill[key];k.classList.toggle('on',st.kill[key]);
+    D[n].setEq(b,st.kill[key]?-40:+document.querySelector(`[data-d="${n}"][data-b="${b}"]`).value);check()});
+  const vol=(d,v)=>d.vol.gain.setTargetAtTime(v,ac().currentTime,.03);
+  const mixv=()=>{const x=$('#xf').value/100;vol(A,$('#volA').value/100*Math.min(1,2*(1-x)));vol(B,$('#volB').value/100*Math.min(1,2*x));check()};
+  $('#volA').oninput=$('#volB').oninput=$('#xf').oninput=mixv;
+  function check(){const x=$('#xf').value/100,va=$('#volA').value/100*Math.min(1,2*(1-x)),vb=$('#volB').value/100*Math.min(1,2*x),la=lowOf(0),lb=lowOf(1),cl=$('#clash');
+    const clash=A.playing&&B.playing&&va>.35&&vb>.35&&la>-10&&lb>-10;
+    cl.hidden=!(A.playing&&B.playing&&va>.35&&vb>.35);cl.className='alert '+(clash?'bad':'good');cl.textContent=clash?'¡Chocan los bajos! Baja el LOW de uno de los dos decks.':'Los bajos no chocan: la mezcla suena limpia.';
+    const s=[A.playing&&B.playing,lb<=-15,vb>.6,la<=-15&&lb>-6,va<.1&&vb>.6];
+    while(stepI<s.length&&s[stepI])stepI++;
+    document.querySelectorAll('#steps li').forEach((li,i)=>li.classList.toggle('ok',i<stepI));
+    if(stepI===s.length)$('#steps').lastElementChild.textContent='Baja el volumen del Deck A: ¡mezcla terminada! ✓'}
+  bindQuiz('eq',QE);
+}
+
+function open(id){
+  stopAll();current=id;drawCrate();const t=TOPICS.find(x=>x.id===id),L=$('#lesson');L.hidden=false;
+  if(id==='ritmo'){L.innerHTML=ritmo();bindRitmo()}
+  else if(id==='eq'){L.innerHTML=eq();bindEq()}
+  else L.innerHTML=`<div class="lh"><h2>${t.t}</h2><p>${t.d}. Este tema se construye igual que "Ritmo, BPM y compás" y "EQ y filtros", con el contenido de tu guía.</p></div><div class="stage"><div class="card"><p>Próximamente.</p></div></div>`;
+  L.scrollIntoView({behavior:'smooth',block:'start'});
+  if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
+}
+/* ---------- MIDI: Pioneer DDJ-FLX4 y otras controladoras ---------- */
+const CTRL=[['d0.play','Play del deck 1'],['d0.cue','CUE del deck 1'],['d0.high','HIGH del deck 1'],['d0.mid','MID del deck 1'],['d0.low','LOW del deck 1'],['d0.filter','FILTER (CFX) del deck 1'],['d0.vol','Fader de volumen del deck 1'],['d0.tempo','Tempo del deck 1'],
+ ['d1.play','Play del deck 2'],['d1.high','HIGH del deck 2'],['d1.mid','MID del deck 2'],['d1.low','LOW del deck 2'],['d1.filter','FILTER (CFX) del deck 2'],['d1.vol','Fader de volumen del deck 2'],['xf','Crossfader']];
+/* Mapa de fábrica de la DDJ-FLX4 / DDJ-400 (mensajes MIDI de Pioneer). Si algo no responde, "Aprender controles" lo corrige. */
+const k=(st,d1)=>st.toString(16)+':'+d1;
+const PRESET_FLX4={[k(0x90,0x0B)]:'d0.play',[k(0x90,0x0C)]:'d0.cue',[k(0xB0,0x07)]:'d0.high',[k(0xB0,0x0B)]:'d0.mid',[k(0xB0,0x0F)]:'d0.low',[k(0xB6,0x17)]:'d0.filter',[k(0xB0,0x13)]:'d0.vol',[k(0xB0,0x00)]:'d0.tempo',
+ [k(0x91,0x0B)]:'d1.play',[k(0x91,0x0C)]:'d1.cue',[k(0xB1,0x07)]:'d1.high',[k(0xB1,0x0B)]:'d1.mid',[k(0xB1,0x0F)]:'d1.low',[k(0xB6,0x18)]:'d1.filter',[k(0xB1,0x13)]:'d1.vol',[k(0xB6,0x1F)]:'xf'};
+let MAP={},devName='',learn=null;
+const mapKey=()=>'otw-midi:'+devName;
+function loadMap(){let m=null;try{m=JSON.parse(localStorage.getItem(mapKey())||'null')}catch(e){}MAP=m||(/FLX4|DDJ-400/i.test(devName)?{...PRESET_FLX4}:{})}
+function saveMap(){try{localStorage.setItem(mapKey(),JSON.stringify(MAP))}catch(e){}}
+function flash(el){el.classList.add('mhit');clearTimeout(el._mt);el._mt=setTimeout(()=>el.classList.remove('mhit'),250)}
+function apply(id,isNote,val){const el=document.querySelector(`#lesson [data-midi="${id}"]`);if(!el)return;flash(el);
+  if(isNote){if(val>0)el.click();return}
+  if(el.type!=='range')return;const mn=+el.min,mx=+el.max,v=val/127;let out;
+  if(el.dataset.center!==undefined){const c=+el.dataset.center;out=v<.5?mn+(c-mn)*(v/.5):c+(mx-c)*((v-.5)/.5)}else out=mn+(mx-mn)*v;
+  if(id.endsWith('.tempo'))out=mx-(out-mn); // en Pioneer el tempo sube hacia abajo
+  el.value=Math.round(out);el.dispatchEvent(new Event('input',{bubbles:true}))}
+function onMidi(e){const [st,d1,d2]=e.data,type=st&0xF0;if(type!==0x90&&type!==0xB0&&type!==0x80)return;
+  const isNote=type!==0xB0,key=k(type===0x80?0x90|(st&15):st,d1),vel=type===0x80?0:d2;
+  if(learn){if(isNote&&!vel)return;if(Date.now()<learn.wait)return;if(!isNote&&!learnCC(key,d1))return;
+    Object.keys(MAP).forEach(x=>{if(MAP[x]===learn.list[learn.i][0])delete MAP[x]});MAP[key]=learn.list[learn.i][0];learn.i++;learn.wait=Date.now()+700;saveMap();drawLearn();return}
+  const id=MAP[key];if(id)apply(id,isNote,vel)}
+function learnCC(key,d1){if(d1>=0x20&&d1<0x40&&learn.last&&learn.last===d1-0x20)return false;learn.last=d1;return true}
+function drawLearn(){const b=$('#learnbox');if(!learn){b.hidden=true;return}b.hidden=false;
+  if(learn.i>=learn.list.length){b.innerHTML=`<h3>¡Listo! Controles guardados para ${devName}</h3><p class="note">Se guardan en este computador.</p><button class="btn pri" id="lend">Cerrar</button>`;$('#lend').onclick=()=>{learn=null;drawLearn()};return}
+  const [,lbl]=learn.list[learn.i];
+  b.innerHTML=`<div class="lbl">Paso ${learn.i+1} de ${learn.list.length}</div><div class="now">Mueve o toca: ${lbl}</div>
+   <div class="row"><button class="btn" id="lskip">Saltar</button><button class="btn" id="lstop">Terminar</button><button class="btn" id="lreset">Volver al mapa de fábrica</button></div>
+   <ul>${learn.list.map(([id,l],i)=>`<li class="${i<learn.i?'ok':''}">${l}</li>`).join('')}</ul>`;
+  $('#lskip').onclick=()=>{learn.i++;drawLearn()};$('#lstop').onclick=()=>{learn=null;drawLearn()};
+  $('#lreset').onclick=()=>{try{localStorage.removeItem(mapKey())}catch(e){}loadMap();learn=null;drawLearn()}}
+async function connect(){
+  if(!navigator.requestMIDIAccess){$('#mtxt').textContent='Este navegador no lee controladoras. Usa Chrome o Edge en un computador.';return}
+  try{const m=await navigator.requestMIDIAccess();const hook=()=>{const ins=[...m.inputs.values()];ins.forEach(i=>i.onmidimessage=onMidi);
+      const pick=ins.find(i=>/DDJ|XDJ|Pioneer/i.test(i.name))||ins[0];devName=pick?pick.name:'';
+      $('#mdot').classList.toggle('on',!!pick);$('#mtxt').textContent=pick?'Conectada: '+pick.name:'No encuentro la controladora. Conéctala por USB.';
+      $('#mlearn').hidden=!pick;$('#mconn').hidden=!!pick;if(pick)loadMap()};
+    hook();m.onstatechange=hook}
+  catch(e){$('#mtxt').textContent='Chrome no dio permiso para usar la controladora. Revisa el permiso MIDI del sitio.'}}
+$('#mconn').onclick=connect;
+$('#mlearn').onclick=()=>{learn={list:CTRL,i:0,wait:0};drawLearn()};
+
+/* ---------- acceso: solo con sesión del campus ---------- */
+(async()=>{
+  const q=new URLSearchParams(location.search),cid=q.get('c');if(cid)$('#back').href='./#/curso/'+cid;
+  try{const sb=window.supabase.createClient('https://kvhxnlejvuififqjkqat.supabase.co','sb_publishable_a54COnvCVy1hm3u6S020FQ_SlSX-Y7Z');
+    const {data:{session}}=await sb.auth.getSession();if(!session){location.replace('./#/');return}
+    DKEY='otw-temas:'+session.user.id}catch(e){location.replace('./#/');return}
+  loadDone();$('#gate').remove();drawCrate();
+  const h=location.hash.slice(1);if(TOPICS.some(t=>t.id===h))open(h);
+  if(navigator.requestMIDIAccess&&navigator.permissions){try{const p=await navigator.permissions.query({name:'midi'});if(p.state==='granted')connect()}catch(e){}}
+})();
+}
+</script>
+</body>
+</html>
