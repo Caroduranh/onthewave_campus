@@ -785,45 +785,49 @@ function loopDemoHTML(){return `<div class="wide hw"><div class="row" style="jus
     <div class="hwcap"><b id="hwstep">1</b><span id="hwtxt">Mira la animación</span><button class="btn" id="hwreplay" style="min-height:36px" aria-label="Ver otra vez">↺</button></div></div>
   <div id="hwlist"></div></div></div>`}
 function initLoopDemo(){
-  let m='flx4',my=gen,t0=performance.now(),paused=false;const E=energy(SONGS.A),N=64,start=8*16;
+  let m='flx4',my=gen,t=0,last=performance.now(),pos=0,N=64;const E=energy(SONGS.A),start=8*16,BEAT=.484,SPS=4/BEAT,END=16;
   const draw=()=>{$('#hwstage').innerHTML=hwPanel(m);$('#hwlist').innerHTML=hwList(m)};draw();
-  document.querySelectorAll('#hwm button').forEach(b=>b.onclick=()=>{m=b.dataset.m;document.querySelectorAll('#hwm button').forEach(x=>x.classList.toggle('on',x===b));draw();t0=performance.now()});
-  $('#hwreplay').onclick=()=>{t0=performance.now()};
-  // guion: segundos → estado
-  const BEAT=.484,S=[ // [desde, paso, texto, dedo en, botón apretado]
-    [0,1,'La canción suena normal.',null,null],
-    [1.9,1,'1 · Oprime IN donde quieres que empiece el loop.','in','in'],
-    [3.9,2,'2 · Oprime OUT: el loop se activa y los botones se encienden.','out','out'],
-    [4.4,3,'3 · La aguja llega al OUT y salta al IN, una y otra vez.',null,null],
-    [10.2,4,'4 · Oprime RELOOP/EXIT para salir del loop.','ex','ex'],
-    [10.7,5,'5 · Listo: la canción sigue normal desde ahí.',null,null],[13.5,0,'',null,null]];
-  const tl=t=>{let s=S[0];for(const x of S)if(t>=x[0])s=x;return s};
+  const restart=()=>{t=0;pos=start};restart();
+  document.querySelectorAll('#hwm button').forEach(b=>b.onclick=()=>{m=b.dataset.m;document.querySelectorAll('#hwm button').forEach(x=>x.classList.toggle('on',x===b));draw();restart()});
+  $('#hwreplay').onclick=restart;
+  const nm=k=>m==='grv6'?{half:'IN · 1/2X',dbl:'OUT · 2X'}[k]:{half:'◀ 1/2X',dbl:'▶ 2X'}[k];
+  const key=k=>m==='grv6'?{half:'in',dbl:'out'}[k]:k;
+  // guion: [segundo, número, texto, botón, tamaño del loop en pasos (null = sin loop)]
+  const S=()=>[[0,1,'La canción suena normal.',null,null],
+    [1.9,1,'Oprime IN donde quieres que empiece el loop.','in',null],
+    [3.9,2,'Oprime OUT: el loop se activa y los botones se encienden.','out',16],
+    [4.4,3,'La aguja llega al OUT y salta al IN, una y otra vez · 4 beats.',null,16],
+    [6.8,4,`Oprime ${nm('half')}: el loop se corta a la mitad · 2 beats.`,'half',8],
+    [8.4,5,`Otra vez ${nm('half')}: 1 beat. La energía empieza a subir.`,'half',4],
+    [9.6,6,`Y otra: 1/2 beat. ¡Suena como un redoble!`,'half',2],
+    [11.0,7,`Ahora ${nm('dbl')}: el loop se duplica · 1 beat.`,'dbl',4],
+    [12.8,8,'Oprime RELOOP/EXIT para salir del loop.','ex',null],
+    [13.3,9,'Listo: la canción sigue normal desde ahí.',null,null]];
   const finger=(k,press)=>{const f=document.querySelector('#hwstage .hwfinger'),st=$('#hwstage');if(!f)return;
     if(!k){f.classList.remove('on','down');return}const b=st.querySelector(`[data-b="${k}"] .hwbtn`);if(!b)return;
-    const r=b.getBoundingClientRect(),R=st.getBoundingClientRect();f.style.left=(r.left-R.left+r.width/2)+'px';f.style.top=(r.top-R.top+r.height/2)+'px';f.classList.add('on');f.classList.toggle('down',press)};
-  const cv=$('#hwcv');
-  const loop=()=>{if(my!==gen||!$('#hwcv'))return;let t=(performance.now()-t0)/1000;if(t>13.5){t0=performance.now();t=0}
-    const st=tl(t),inAt=start+Math.round(1.9/BEAT*4/4)*4,outAt=inAt+16;let pos,act=false;
-    const steps=t/BEAT*4;
-    const p1=start+3.9/BEAT*4,lp=tt=>inAt+((p1-inAt)+(tt-3.9)/BEAT*4)%(outAt-inAt);
-    if(t<3.9)pos=start+steps;else if(t<10.2){act=true;pos=lp(t)}else pos=lp(10.2)+(t-10.2)/BEAT*4;
-    $('#hwstep').textContent=st[1]||'↺';$('#hwtxt').textContent=st[2]||'Empieza otra vez…';
-    const pressed=st[4]&&t-st[0]<.35;finger(st[3],pressed);
-    document.querySelectorAll('#hwstage .hwb').forEach(b=>{const k=b.dataset.b;b.classList.toggle('press',pressed&&st[4]===k);
-      b.classList.toggle('lit',(k==='in'&&t>=1.9&&t<10.2)||(k==='out'&&act)||(k==='ex'&&act));b.classList.toggle('blink',act&&(k==='in'||k==='out'))});
-    // onda
+    const r=b.getBoundingClientRect(),R=st.getBoundingClientRect();f.style.setProperty('--fs',(r.width*1.25)+'px');f.style.left=(r.left-R.left+r.width/2)+'px';f.style.top=(r.top-R.top+r.height/2)+'px';f.classList.add('on');f.classList.toggle('down',press)};
+  const cv=$('#hwcv');let inAt=null;
+  const loop=()=>{if(my!==gen||!$('#hwcv'))return;const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;t+=dt;if(t>END)restart();
+    const sc=S();let st=sc[0];for(const x of sc)if(t>=x[0])st=x;const len=st[4];
+    if(t<1.9)inAt=null;else if(inAt===null)inAt=Math.round(pos/4)*4;
+    pos+=dt*SPS;if(len&&inAt!==null&&pos>=inAt+len)pos=inAt+((pos-inAt)%len);
+    $('#hwstep').textContent=t>=13.3&&t>15.2?'↺':st[1];$('#hwtxt').textContent=t>15.2?'Empieza otra vez…':st[2];
+    const pressed=!!st[3]&&t-st[0]<.35,act=!!len,bk=st[3]?key(st[3]):null;finger(t-st[0]<1.1?bk:null,pressed);
+    document.querySelectorAll('#hwstage .hwb').forEach(b=>{const k=b.dataset.b;b.classList.toggle('press',pressed&&bk===k);
+      b.classList.toggle('lit',(k==='in'&&inAt!==null&&(act||t<3.9))||(k==='out'&&act)||(k==='ex'&&act));b.classList.toggle('blink',act&&(k==='in'||k==='out'))});
+    N+=((act&&len<16?Math.max(20,len*7):64)-N)*Math.min(1,dt*4);
     const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(W){if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
       const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#07080d';g.fillRect(0,0,W,H);const s0=pos-N/2,cy=H/2,X=s=>(s-s0)/N*W;
-      if(t>=3.9&&t<10.2){g.fillStyle='rgba(214,177,106,.22)';g.fillRect(X(inAt),0,X(outAt)-X(inAt),H)}
-      [['#2f6df6',0,1],['#f59e0b',1,.78],['#f5f5f4',2,.42]].forEach(([c,i,sc])=>{g.fillStyle=c;for(let x=0;x<W;x+=2){const s=Math.floor(s0+x/W*N);if(s<0||s>=E.length)continue;const h=E[s][i]*sc*H*.44;g.fillRect(x,cy-h,1.5,h*2)}});
+      if(act){g.fillStyle='rgba(214,177,106,.24)';g.fillRect(X(inAt),0,X(inAt+len)-X(inAt),H)}
+      [['#2f6df6',0,1],['#f59e0b',1,.78],['#f5f5f4',2,.42]].forEach(([c,i,sc2])=>{g.fillStyle=c;for(let x=0;x<W;x+=2){const s=Math.floor(s0+x/W*N);if(s<0||s>=E.length)continue;const h=E[s][i]*sc2*H*.44;g.fillRect(x,cy-h,1.5,h*2)}});
       g.fillStyle='rgba(255,255,255,.25)';for(let s=Math.ceil(s0/4)*4;s<s0+N;s+=4)g.fillRect(X(s),0,1,s%16?5:9);
-      const mk=(s,l)=>{const x=X(s);g.fillStyle='#D6B16A';g.fillRect(x-1,0,2,H);g.font='800 10px Archivo,sans-serif';const w=g.measureText(l).width+8;g.fillRect(x-w/2,H-14,w,14);g.fillStyle='#1a1408';g.fillText(l,x-w/2+4,H-3.5)};
-      if(t>=1.9&&t<10.2)mk(inAt,'IN');if(t>=3.9&&t<10.2)mk(outAt,'OUT');
+      const mk=(s,l)=>{const x=X(s);g.fillStyle='#D6B16A';g.fillRect(x-1,0,2,H);g.font='800 10px Archivo,sans-serif';const w=g.measureText(l).width+8,bx=l==='IN'?x-w+1:x-1;g.fillRect(bx,H-14,w,14);g.fillStyle='#1a1408';g.fillText(l,bx+4,H-3.5)};
+      if(inAt!==null&&(act||t<3.9))mk(inAt,'IN');
+      if(act){mk(inAt+len,'OUT');const b=len/4,txt=b>=1?b+(b===1?' beat':' beats'):'1/'+(4/len)+' beat';g.font='800 12px Archivo,sans-serif';g.fillStyle='#D6B16A';const tw=g.measureText(txt).width;g.fillText(txt,Math.max(4,Math.min(W-tw-4,(X(inAt)+X(inAt+len))/2-tw/2)),14)}
       g.fillStyle='#C8202A';g.fillRect(W/2-1,0,2,H)}
     requestAnimationFrame(loop)};
   loop();
 }
-
 function open(id){
   stopAll();current=id;drawCrate();const t=TOPICS.find(x=>x.id===id),L=$('#lesson');L.hidden=false;
   const sum=`<div class="card sum"><h3>Resumen</h3>${SUM[id]||''}</div>`;
