@@ -535,7 +535,7 @@ function bindRitmo(){
 const QE=[{q:'¿Qué controla la perilla LOW?',o:['Voces y synths','Graves: kick y bajo','Hats y brillo'],a:1,w:'LOW = graves, MID = voces y cuerpo, HIGH = hats y brillo.'},
  {q:'Giras el FILTER a la derecha (high pass). ¿Qué pasa?',o:['Se cortan los graves y suena más delgado','Se cortan los agudos y suena más oscuro','Sube el volumen'],a:0,w:'El high pass deja pasar los altos y corta los graves: el sonido queda más ligero.'},
  {q:'En un EQ swap…',o:['Subes los graves de las dos canciones','Quitas frecuencias de una mientras metes las de la otra','Apagas una canción de golpe'],a:1,w:'Así no chocan los kicks ni los bajos y la mezcla suena limpia.'}];
-function deckUI(n,name){return `<div class="deck"><div class="dh"><b>Deck ${name}</b><button class="btn play" data-play="${n}" data-midi="d${n}.play">▶ Play</button></div>
+function deckUI(n,name,song){return `<div class="deck"><div class="dh"><b>Deck ${name}${song?` <span class="lbl" style="font-weight:600">· ${song}</span>`:''}</b><button class="btn play" data-play="${n}" data-midi="d${n}.play">▶ Play</button></div>
   <div class="eq">${['high','mid','low'].map(b=>`<div class="k"><span class="n" style="color:var(--${b==='high'?'hi':b})">${b.toUpperCase()}</span><input type="range" min="-30" max="6" step="1" value="0" data-center="0" data-d="${n}" data-b="${b}" data-midi="d${n}.${b}" aria-label="${b} deck ${name}"><span class="v" id="v${n}${b}">0 dB</span><button class="kill" data-k="${n}${b}">Kill</button></div>`).join('')}
   <div class="k"><span class="n">FILTER</span><input type="range" min="-100" max="100" value="0" data-center="0" data-d="${n}" data-b="filter" data-midi="d${n}.filter" aria-label="filter deck ${name}"><span class="v" id="v${n}filter">abierto</span><span class="lbl" style="font-size:11px;text-align:center">↑ HPF<br>↓ LPF</span></div></div>
   <div class="fig"><canvas id="cv${n}"></canvas></div></div>`}
@@ -543,7 +543,7 @@ function eq(){
   return `<div class="lh"><h2>EQ y filtros</h2><p>La EQ divide la música en 3 zonas. Cada perilla controla una parte del sonido y el filtro "recorta" las ondas que no quieres que pasen.</p></div>
   <div class="stage">
     <div class="legend"><span><i style="background:var(--low)"></i>LOW · kick y bajo</span><span><i style="background:var(--mid)"></i>MID · voces y synths</span><span><i style="background:var(--hi)"></i>HIGH · hats y brillo</span></div>
-    <div class="two">${deckUI(0,'A')}${deckUI(1,'B')}</div>
+    <div class="two">${deckUI(0,'A',SONGS.A.name)}${deckUI(1,'B',SONGS.C.name)}</div>
     <div class="card"><div class="lbl">Volumen de cada deck</div><div class="two" style="gap:12px">
       <input type="range" id="volA" min="0" max="100" value="100" aria-label="Volumen deck A" data-midi="d0.vol"><input type="range" id="volB" min="0" max="100" value="0" aria-label="Volumen deck B" data-midi="d1.vol"></div>
       <div class="lbl" style="margin-top:8px">Crossfader</div><input type="range" id="xf" min="0" max="100" value="50" aria-label="Crossfader" data-midi="xf">
@@ -573,14 +573,22 @@ function knobify(inp,col){const mn=+inp.min,mx=+inp.max,c=inp.dataset.center!==u
   k.ondblclick=()=>set(0);k.onwheel=e=>{e.preventDefault();set(ang(+inp.value)-Math.sign(e.deltaY)*10)};
   k.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();set(ang(+inp.value)+10)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();set(ang(+inp.value)-10)}};
   inp.addEventListener('input',draw);draw();return{draw,ang:()=>ang(+inp.value),k}}
+function EqTrack(song,vol,start){const c=ac(),t=Track(song,{vol});t.start=start;
+  t.high.disconnect();t.filt=c.createBiquadFilter();t.filt.type='allpass';t.high.connect(t.filt).connect(t.vol);t.high.connect(t.send);
+  t.an=c.createAnalyser();t.an.fftSize=2048;t.an.smoothingTimeConstant=.78;const z=c.createGain();z.gain.value=0;t.vol.connect(t.an);t.an.connect(z).connect(c.destination);
+  t.setEq=(band,db)=>t[band].gain.setTargetAtTime(db,c.currentTime,.02);
+  t.setFilter=v=>{if(Math.abs(v)<.04){t.filt.type='allpass';return}
+    if(v<0){t.filt.type='lowpass';t.filt.frequency.setTargetAtTime(20000*Math.pow(150/20000,-v),c.currentTime,.03)}
+    else{t.filt.type='highpass';t.filt.frequency.setTargetAtTime(30*Math.pow(8000/30,v),c.currentTime,.03)}t.filt.Q.value=1.4};
+  t.step=start;t.onEnd=()=>{t.step=t.start};return t}
 function bindEq(){
   document.querySelectorAll('.eq input').forEach(i=>{const b=i.dataset.b;knobify(i,b==='filter'?'#D6B16A':`var(--${b==='high'?'hi':b})`)});
-  const A=Deck({bpm:124,root:55,style:'a',vol:1}),B=Deck({bpm:124,root:55,style:'b',vol:0});decks.push(A,B);const D=[A,B];
+  const A=EqTrack(SONGS.A,1,8*16),B=EqTrack(SONGS.C,0,48*16);decks.push(A,B);const D=[A,B];
   spectrum($('#cv0'),A.an);spectrum($('#cv1'),B.an);
   const st={low:[0,0],kill:{}};let stepI=0;
   const lowOf=n=>st.kill[n+'low']?-40:+document.querySelector(`[data-d="${n}"][data-b="low"]`).value;
-  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const d=D[b.dataset.play];if(d.playing){d.stop();b.classList.remove('on');b.textContent='▶ Play'}else{
-    const other=D[1-b.dataset.play];if(other.playing){d.next=other.next;d.step=other.step;d.playing=true;d.timer=setInterval(d.tick,25)}else d.play();b.classList.add('on');b.textContent='■ Stop'}check()});
+  document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>{const d=D[b.dataset.play];if(d.playing){d.step=Math.floor(d.pos());d.stop();b.classList.remove('on');b.textContent='▶ Play'}else{
+    const other=D[1-b.dataset.play],c=ac(),from=Math.round(d.step/16)*16;if(other.playing){const pos=other.pos(),nb=Math.ceil(pos/16)*16;d.play(from,c.currentTime+(nb-pos)*other.spb())}else d.play(from);b.classList.add('on');b.textContent='■ Stop'}check()});
   document.querySelectorAll('.eq input').forEach(i=>i.oninput=()=>{const n=+i.dataset.d,b=i.dataset.b,v=+i.value,d=D[n];
     if(b==='filter'){d.setFilter(v/100);$(`#v${n}filter`).textContent=Math.abs(v)<4?'abierto':v>0?'HPF '+v+'%':'LPF '+(-v)+'%'}
     else{if(!st.kill[n+b])d.setEq(b,v);$(`#v${n}${b}`).textContent=(v>0?'+':'')+v+' dB'}check()});
@@ -589,7 +597,7 @@ function bindEq(){
   const vol=(d,v)=>d.vol.gain.setTargetAtTime(v,ac().currentTime,.03);
   const mixv=()=>{const x=$('#xf').value/100;vol(A,$('#volA').value/100*Math.min(1,2*(1-x)));vol(B,$('#volB').value/100*Math.min(1,2*x));check()};
   $('#volA').oninput=$('#volB').oninput=$('#xf').oninput=mixv;
-  const BAR=4*60/124,angOf=(n,b)=>{if(st.kill[n+b])return -135;const i=document.querySelector(`[data-d="${n}"][data-b="${b}"]`),v=+i.value;return v<=0?-135*(-v)/30:135*v/6};
+  const BAR=4*60/SONGS.A.bpm,angOf=(n,b)=>{if(st.kill[n+b])return -135;const i=document.querySelector(`[data-d="${n}"][data-b="${b}"]`),v=+i.value;return v<=0?-135*(-v)/30:135*v/6};
   const C=a=>Math.abs(a)<22,Q=a=>a>=-108&&a<=-40,OFF=a=>a<=-118;let tOff=0,bUpOk=false,prevBC=false,fastT=0,my=gen;
   function check(){const x=$('#xf').value/100,va=$('#volA').value/100*Math.min(1,2*(1-x)),vb=$('#volB').value/100*Math.min(1,2*x),la=lowOf(0),lb=lowOf(1),cl=$('#clash');
     const clash=A.playing&&B.playing&&va>.35&&vb>.35&&la>-10&&lb>-10;
@@ -608,7 +616,7 @@ function bindEq(){
     if(!warn&&stepI===2&&!C(g(1,'mid'))&&C(g(1,'mid'))===false&&g(1,'mid')>-40&&!C(g(1,'high')))warn='Vamos perilla por perilla: primero los HIGH, después los MID.';
     msg.hidden=!warn&&stepI<s.length;msg.className='alert '+(warn?'bad':'good');msg.textContent=warn||(stepI===s.length?'¡EQ swap completo! La canción B quedó con su EQ al centro y la A salió sin chocar.':'');
     document.querySelectorAll('#steps li').forEach((li,i)=>{li.classList.toggle('ok',i<stepI);li.classList.toggle('on',i===stepI)});
-    if(stepI===5){const b=Math.min(4,Math.floor((now-tOff)/(60/124))+1);$('#swbar').textContent=now-tOff>=BAR?'· ¡ya! sube el LOW de B':'· cuenta: '+'1 2 3 4'.split(' ').slice(0,b).join(' ')}else $('#swbar').textContent=''}
+    if(stepI===5){const b=Math.min(4,Math.floor((now-tOff)/(60/SONGS.A.bpm))+1);$('#swbar').textContent=now-tOff>=BAR?'· ¡ya! sube el LOW de B':'· cuenta: '+'1 2 3 4'.split(' ').slice(0,b).join(' ')}else $('#swbar').textContent=''}
   const tk=setInterval(()=>{if(my!==gen||!document.contains($('#steps')||document.body))return clearInterval(tk);if(stepI===5)check()},120);
   $('#swreset').onclick=()=>{stepI=0;tOff=0;bUpOk=false;fastT=0;check()};
   bindQuiz('eq',QE);
