@@ -262,6 +262,12 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .pad{min-height:64px;border-radius:12px;border:2px solid #2a3046;background:#0b0c11;color:#a39d97;display:grid;place-items:center;gap:0;padding:6px}
 .pad b{font:900 18px Archivo,sans-serif}.pad span{font-size:11px;font-variant-numeric:tabular-nums}
 .pad.set{border-color:var(--pc);color:var(--pc);background:color-mix(in srgb,var(--pc) 14%,#0b0c11)}
+.cam2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}@media(max-width:760px){.cam2{grid-template-columns:1fr}}
+.camdk{background:var(--p2);border-radius:16px;padding:14px}.camhd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.camhd .ckey{margin-left:auto}
+.camdk .cwheel{max-width:340px}
+.camsongs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.csong{border:1px solid var(--line);background:var(--p1);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 13px Inter,sans-serif;cursor:pointer}
+.csong span{color:var(--gold);font-weight:800;margin-left:4px}.csong.on{border-color:var(--gold);background:rgba(214,177,106,.18)}
+.camres{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}.camres .alert{flex:1;min-width:240px}
 .camgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center}
 @media(max-width:760px){.camgrid{grid-template-columns:1fr}}
 .cwheel{width:100%;max-width:420px;display:block;margin:auto}
@@ -950,22 +956,22 @@ const camEs=k=>`${NOTE_ES[camRoot(k)]} ${k.l==='A'?'menor':'mayor'}`;
 const camStr=k=>k.n+k.l;
 function camRel(a,b){if(a.n===b.n&&a.l===b.l)return 'same';if(a.n===b.n)return 'ok';const d=(b.n-a.n+12)%12;if(a.l===b.l&&(d===1||d===11))return 'ok';return 'no'}
 const CAM_HUE=n=>((n-1)*30+150)%360;
-function camWheel(){const cx=200,cy=200,arc=(r0,r1,a0,a1)=>{const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];const [x1,y1]=p(r1,a0),[x2,y2]=p(r1,a1),[x3,y3]=p(r0,a1),[x4,y4]=p(r0,a0);
+function camWheel(w='c'){const cx=200,cy=200,arc=(r0,r1,a0,a1)=>{const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];const [x1,y1]=p(r1,a0),[x2,y2]=p(r1,a1),[x3,y3]=p(r0,a1),[x4,y4]=p(r0,a0);
     return `M${x1} ${y1}A${r1} ${r1} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 0 0 ${x4} ${y4}Z`};let s='';
   for(let n=1;n<=12;n++){const a=((n%12)*30-15)*Math.PI/180,b=a+30*Math.PI/180,m=(a+b)/2;
     for(const [l,r0,r1,tr] of [['B',128,190,160],['A',66,126,96]]){const col=`hsl(${CAM_HUE(n)} ${l==='B'?62:48}% ${l==='B'?52:40}%)`;
-      s+=`<g class="cseg" data-k="${n}${l}" role="button" tabindex="0" aria-label="${n}${l}"><path d="${arc(r0,r1,a,b)}" fill="${col}"/><text x="${cx+tr*Math.sin(m)}" y="${cy-tr*Math.cos(m)+5}">${n}${l}</text></g>`}}
-  return `<svg viewBox="0 0 400 400" class="cwheel" id="cwheel">${s}<circle cx="200" cy="200" r="62" fill="#0b0c11"/><text class="cmid" x="200" y="194" id="cmid1">8A</text><text class="cmid2" x="200" y="216" id="cmid2">La menor</text></svg>`}
+      s+=`<g class="cseg" data-w="${w}" data-k="${n}${l}" role="button" tabindex="0" aria-label="${n}${l}"><path d="${arc(r0,r1,a,b)}" fill="${col}"/><text x="${cx+tr*Math.sin(m)}" y="${cy-tr*Math.cos(m)+5}">${n}${l}</text></g>`}}
+  return `<svg viewBox="0 0 400 400" class="cwheel" id="cwheel${w}">${s}<circle cx="200" cy="200" r="62" fill="#0b0c11"/><text class="cmid" x="200" y="194" id="cmid1${w}">—</text><text class="cmid2" x="200" y="216" id="cmid2${w}">elige un tono</text></svg>`}
+const CAM_LIB=[['Song 1',{n:11,l:'A'}],['Song 2',{n:11,l:'A'}],['Lluvia en Brooklyn',{n:12,l:'A'}],['Neón',{n:10,l:'A'}],['Calor',{n:2,l:'B'}],['Marea',{n:8,l:'A'}],['Eclipse',{n:5,l:'B'}],['Rooftop',{n:4,l:'A'}]];
 const CAM_SONGS=['Midnight Drive','Lluvia en Brooklyn','Neón','Subway 4AM','Calor','Marea','Cuerpo Celeste','Rooftop','Sin Frenos','Caribe Club','Eclipse','Ventana','Humo','Orbital','Pulso','Madrugada'];
 function camelot(){
   return `<div class="lh"><h2>Tonalidad y Camelot</h2><p>La rueda Camelot te dice qué canciones mezclan bien sin que choquen sus notas. Mismo número, o el número vecino con la misma letra.</p></div>
   <div class="stage">
-    <div class="card"><div class="camgrid"><div>${camWheel()}</div>
-      <div><div class="lbl">Tu canción</div><div class="big" id="ccur">8A</div><div class="genre" id="ccurn">La menor · A menor</div>
-        <div class="lbl" style="margin-top:14px">La que quieres mezclar</div><div class="big" id="cnext" style="font-size:40px">—</div><div id="crel" class="alert" hidden style="margin-top:8px"></div>
-        <div class="row" style="margin-top:12px"><button class="btn" id="cplay1">▶ Escuchar la mía</button><button class="btn pri" id="cplay2" disabled>▶ Escuchar juntas</button></div>
-        <div class="row" style="margin-top:8px"><button class="btn" id="cuse" disabled>Usar como mi canción</button></div>
-        <p class="lbl" style="margin-top:12px">Toca cualquier tonalidad de la rueda. Las que se iluminan mezclan bien con la tuya.</p></div></div></div>
+    <div class="card"><h3>Las dos ruedas: una para cada deck</h3><p>Elige en cada rueda un tono, o toca una canción de la lista. Te digo si mezclan en armonía y las puedes escuchar juntas.</p>
+      <div class="cam2">${[1,2].map(d=>`<div class="camdk"><div class="camhd"><span class="rbn d${d}">${d}</span><b>Deck ${d}</b><span class="ckey" id="ck${d}">—</span></div>
+        ${camWheel(d)}<div class="lbl">O elige una canción</div><div class="camsongs">${CAM_LIB.map(([n,k],i)=>`<button class="csong" data-d="${d}" data-i="${i}">${n} <span>${camStr(k)}</span></button>`).join('')}</div>
+        <button class="btn" id="cpl${d}" disabled style="margin-top:10px">▶ Escuchar deck ${d}</button></div>`).join('')}</div>
+      <div class="camres"><div id="crel" class="alert">Elige un tono en cada rueda.</div><button class="btn pri" id="cboth" disabled>▶ Escuchar las dos juntas</button></div></div>
     <div class="card"><h3>Juego: ¿cuál sigue en tu set?</h3><p>Te doy la canción que está sonando y tres opciones. Elige la que mezcla en armonía. Puedes escucharlas juntas antes de elegir.</p>
       <div id="cgame"></div><div class="row" style="margin-top:10px"><button class="btn pri" id="cstart">▶ Empezar juego</button><span class="res" id="cscore"></span></div></div>
     ${quiz('camelot',QX.camelot)}
@@ -977,18 +983,21 @@ function chordPad(out,t,root,minor,len,vol=.06){const c=ac(),g=c.createGain(),f=
   const b=c.createOscillator(),bg=c.createGain();b.type='sine';b.frequency.value=base/2;bg.gain.setValueAtTime(.0001,t);bg.gain.linearRampToValueAtTime(vol*1.6,t+.05);bg.gain.linearRampToValueAtTime(.0001,t+len);b.connect(bg).connect(out);b.start(t);b.stop(t+len+.05);
   f.connect(g).connect(out)}
 function bindCamelot(){
-  let cur={n:8,l:'A'},nxt=null,my=gen;const out=ac().createGain();out.gain.value=.9;out.connect(ac().destination);decks.push({kill(){try{out.disconnect()}catch(e){}}});
+  let K={1:null,2:null},my=gen;const out=ac().createGain();out.gain.value=.9;out.connect(ac().destination);decks.push({kill(){try{out.disconnect()}catch(e){}}});
   const play=(keys)=>{const c=ac(),t=c.currentTime+.05;keys.forEach(k=>chordPad(out,t,camRoot(k),k.l==='A',2.6,keys.length>1?.05:.07))};
-  const paint=()=>{document.querySelectorAll('.cseg').forEach(g=>{const k={n:+g.dataset.k.slice(0,-1),l:g.dataset.k.slice(-1)},r=camRel(cur,k);
-      g.classList.toggle('cur',r==='same');g.classList.toggle('ok',r==='ok');g.classList.toggle('dim',r==='no');g.classList.toggle('pick',!!nxt&&camStr(nxt)===camStr(k))});
-    $('#ccur').textContent=camStr(cur);$('#ccurn').textContent=`${camEs(cur)} · ${camName(cur)}`;$('#cmid1').textContent=camStr(cur);$('#cmid2').textContent=camEs(cur);
-    $('#cnext').textContent=nxt?`${camStr(nxt)} · ${camEs(nxt)}`:'—';$('#cplay2').disabled=$('#cuse').disabled=!nxt;
-    if(nxt){const r=camRel(cur,nxt),a=$('#crel');a.hidden=false;a.className='alert '+(r==='no'?'bad':'good');
-      a.textContent=r==='same'?'Es la misma tonalidad: mezclan perfecto.':r==='ok'?(nxt.n===cur.n?'Mismo número, otra letra: pasas de menor a mayor (o al revés). Mezclan bien.':'Número vecino con la misma letra: mezclan en armonía.'):'No son vecinas en la rueda: las notas van a chocar. Escúchalas juntas.'}
-    else $('#crel').hidden=true};
-  document.querySelectorAll('.cseg').forEach(g=>{const pick=()=>{nxt={n:+g.dataset.k.slice(0,-1),l:g.dataset.k.slice(-1)};paint();play([nxt])};g.onclick=pick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}});
-  $('#cplay1').onclick=()=>play([cur]);$('#cplay2').onclick=()=>nxt&&play([cur,nxt]);
-  $('#cuse').onclick=()=>{if(nxt){cur=nxt;nxt=null;paint()}};
+  const paint=()=>{[1,2].forEach(d=>{const me=K[d],ot=K[3-d];
+      document.querySelectorAll(`.cseg[data-w="${d}"]`).forEach(g=>{const k={n:+g.dataset.k.slice(0,-1),l:g.dataset.k.slice(-1)},r=ot?camRel(ot,k):null;
+        g.classList.toggle('pick',!!me&&camStr(me)===camStr(k));g.classList.toggle('ok',r==='ok'||r==='same');g.classList.toggle('dim',r==='no'&&!(me&&camStr(me)===camStr(k)))});
+      $('#cmid1'+d).textContent=me?camStr(me):'—';$('#cmid2'+d).textContent=me?camEs(me):'elige un tono';$('#ck'+d).textContent=me?`${camStr(me)} · ${camEs(me)}`:'—';$('#cpl'+d).disabled=!me;
+      document.querySelectorAll(`.csong[data-d="${d}"]`).forEach(b=>b.classList.toggle('on',b.dataset.on==='1'))});
+    const a=$('#crel');$('#cboth').disabled=!(K[1]&&K[2]);
+    if(!(K[1]&&K[2])){a.className='alert';a.textContent=K[1]||K[2]?'Ahora elige un tono en la otra rueda. Las que se iluminan mezclan bien.':'Elige un tono en cada rueda.';return}
+    const r=camRel(K[1],K[2]);a.className='alert '+(r==='no'?'bad':'good');
+    a.textContent=r==='same'?`${camStr(K[1])} y ${camStr(K[2])}: es la misma tonalidad. Mezclan perfecto.`:r==='ok'?(K[1].n===K[2].n?`${camStr(K[1])} y ${camStr(K[2])}: mismo número, otra letra. Pasas de menor a mayor (o al revés) y mezclan bien.`:`${camStr(K[1])} y ${camStr(K[2])}: número vecino con la misma letra. Mezclan en armonía.`):`${camStr(K[1])} y ${camStr(K[2])} no son vecinas en la rueda: las notas van a chocar. Escúchalas juntas.`};
+  const set=(d,k,song)=>{K[d]=k;document.querySelectorAll(`.csong[data-d="${d}"]`).forEach(b=>b.dataset.on=song!=null&&+b.dataset.i===song?'1':'');paint();play([k])};
+  document.querySelectorAll('.cseg').forEach(g=>{const pick=()=>set(+g.dataset.w,{n:+g.dataset.k.slice(0,-1),l:g.dataset.k.slice(-1)},null);g.onclick=pick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}});
+  document.querySelectorAll('.csong').forEach(b=>b.onclick=()=>set(+b.dataset.d,{...CAM_LIB[+b.dataset.i][1]},+b.dataset.i));
+  [1,2].forEach(d=>$('#cpl'+d).onclick=()=>K[d]&&play([K[d]]));$('#cboth').onclick=()=>K[1]&&K[2]&&play([K[1],K[2]]);
   paint();
   // juego
   let round=0,score=0,ans=null;
