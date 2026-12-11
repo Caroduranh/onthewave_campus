@@ -237,6 +237,9 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .hwb.warn::after{content:'✕ no pares con PLAY';position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);white-space:nowrap;font:800 11px Inter,sans-serif;color:#fca5a5}
 .cdlist{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:14px}
 .cdbox{margin-top:8px}
+.mxtr{display:flex;align-items:center;justify-content:space-around;gap:10px;margin-top:10px}
+.mxtb{display:flex;flex-direction:column;gap:10px;align-items:center}
+.mxjog{flex:none;width:clamp(120px,16vw,150px)}.mxjog .jog{width:100%;box-shadow:0 0 0 4px #111,0 0 0 6px #3e3e42,0 8px 16px rgba(0,0,0,.6)}.mxjog .hwt{font-size:10px;color:#a39d97}
 .sg .wide{grid-column:1/-1}
 .hw p{max-width:760px}
 .hwgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:center;margin-top:8px}
@@ -624,12 +627,22 @@ function loops(){
     ${quiz('loops',QX.loops)}
   </div>`;
 }
+/* ---------- jog: rueda del deck para mover la aguja ---------- */
+function jogHTML(id,label='JOG'){return `<div class="jogwrap mxjog"><div class="jog" id="${id}" role="slider" aria-label="Jog: mueve la aguja" tabindex="0"><div class="jogplat"><i class="jogmark"></i></div><div class="jogcap"></div></div><span class="hwt">${label}</span></div>`}
+function bindJog(el,t,onMove){let drag=null;
+  const move=n=>{if(t.playing)return;t.step=Math.max(0,Math.min(t.bars*16-1,t.step+n));onMove&&onMove()};
+  const ang=e=>{const r=el.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
+  el.onpointerdown=e=>{drag={a:ang(e),acc:0};el.setPointerCapture(e.pointerId)};
+  el.onpointermove=e=>{if(!drag)return;let a=ang(e),d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;drag.acc+=d;const s=Math.trunc(drag.acc/22.5);if(s){drag.acc-=s*22.5;move(s)}};
+  el.onpointerup=el.onpointercancel=()=>{drag=null};
+  el.onkeydown=e=>{if(e.key==='ArrowRight'){e.preventDefault();move(1)}else if(e.key==='ArrowLeft'){e.preventDefault();move(-1)}};
+  return ()=>{el.querySelector('.jogplat').style.transform=`rotate(${t.pos()*22.5}deg)`}}
 /* ---------- Ejercicio de clase: mezclar con loops ---------- */
 function mxDeck(n,s){return `<div class="rbdeck"><div class="rbhd"><span class="rbn d${n}">${n}</span><div class="grow"><b>${s.name}</b><div class="rbmeta"><span id="mxb${n}">${(s.bpm||124).toFixed(1)}</span> BPM · 8A · <span id="mxt${n}">00:00</span></div></div><span class="rbst" id="mxs${n}">En pausa</span></div>
   <div class="fig" style="height:46px;margin-top:8px;cursor:pointer" title="Toca para mover la aguja"><canvas id="mxo${n}"></canvas></div>
   <div class="mxlp"><span class="lbl">Loop</span><b id="mxl${n}">Apagado</b></div>
   <div class="mxbtns"><button class="lpb" id="mxin${n}">IN</button><button class="lpb" id="mxout${n}">OUT</button><button class="lpb ex" id="mxex${n}">RELOOP/EXIT</button></div>
-  <div class="rbbtns">${n===2?`<button class="mxsync" id="mxsync">SYNC</button>`:''}<button class="rbplay" id="mxp${n}" aria-label="Play deck ${n}">▶</button></div></div>`}
+  <div class="mxtr"><div class="mxtb">${n===2?`<button class="mxsync" id="mxsync">SYNC</button>`:''}<button class="rbplay" id="mxp${n}" aria-label="Play deck ${n}">▶</button></div>${jogHTML('mxj'+n)}</div></div>`}
 function mixLoopsHTML(){return `<div class="prac">Ejercicio de clase: mezclar con loops</div>
   <div class="rb">
     <div class="rbz"><span class="rbn d1">1</span><canvas id="mxz1"></canvas></div>
@@ -639,12 +652,12 @@ function mixLoopsHTML(){return `<div class="prac">Ejercicio de clase: mezclar co
       ${mxDeck(2,SONGS.C)}</div></div>
   <div class="card"><h3>Así lo hacemos en clase</h3>
     <p>La idea es entrar con la otra canción usando loops: los dos loops suenan juntos mientras subes el volumen, y cuando sueltas el loop la canción nueva entra sola. La zona verde es donde no hay azules.</p>
-    ${stepsUI('mxsteps',['Deck 1: dale PLAY y haz un loop con IN y OUT','Deck 2: toca la zona verde (sin azules), dale PLAY y haz un loop ahí','Oprime SYNC en el Deck 2: los dos loops quedan al mismo tiempo','Sube el CH 2: suenan los dos loops juntos','Saca el Deck 2 del loop con RELOOP/EXIT: la canción entra','Antes de que lleguen los azules del Deck 2, baja el CH 1'])}
+    ${stepsUI('mxsteps',['Deck 1: dale PLAY y haz un loop con IN y OUT','Deck 2: con el jog (o tocando la onda) lleva la aguja a la zona verde, sin azules, y haz un loop ahí','Oprime SYNC en el Deck 2: los dos loops quedan al mismo tiempo','Sube el CH 2: suenan los dos loops juntos','Saca el Deck 2 del loop con RELOOP/EXIT: la canción entra','Antes de que lleguen los azules del Deck 2, baja el CH 1'])}
     <div class="row" style="margin-top:10px"><button class="btn" id="mxreset">↺ Empezar de nuevo</button></div>
     <div class="alert" id="mxal" hidden style="margin-top:10px"></div></div>`}
 function bindMixLoops(){
   const D=[null,Track(SONGS.A),Track(SONGS.C)];decks.push(D[1],D[2]);let my=gen,st=0,synced=false;const lin=[0,null,null];
-  D[1].step=8*16;D[2].step=0;
+  D[1].step=8*16;D[2].step=0;const jr=[null,bindJog($('#mxj1'),D[1]),bindJog($('#mxj2'),D[2])];
   const blue2=(()=>{let b=0;for(const [n,len,p] of SONGS.C.sec){if(p!=='brk')return b*16;b+=len}return 0})();
   const inZone2=s=>{let b=0;for(const [n,len,p] of SONGS.C.sec){if(s>=b*16&&s<(b+len)*16)return p==='brk';b+=len}return false};
   const fd=n=>+$('#mxf'+n).value;
@@ -663,7 +676,7 @@ function bindMixLoops(){
       else if(p>=blue2)say('mxal','bad','¡Llegaron los azules del Deck 2 con el CH 1 arriba! Chocan los bombos y los bajos. Dale "Empezar de nuevo" y baja el CH 1 un poco antes.')}};
   const loop=()=>{if(my!==gen||!$('#mxz1'))return;
     drawWave($('#mxz1'),D[1],{zoom:1,loop:D[1].loop,marks:marks(1),zones:1});drawWave($('#mxz2'),D[2],{zoom:1,loop:D[2].loop,marks:marks(2),zones:1});
-    drawWave($('#mxo1'),D[1],{loop:D[1].loop,zones:1});drawWave($('#mxo2'),D[2],{loop:D[2].loop,zones:1});ui();judge();requestAnimationFrame(loop)};
+    drawWave($('#mxo1'),D[1],{loop:D[1].loop,zones:1});drawWave($('#mxo2'),D[2],{loop:D[2].loop,zones:1});jr[1]();jr[2]();ui();judge();requestAnimationFrame(loop)};
   for(const n of [1,2]){const t=D[n];
     seekOn($('#mxo'+n),t);
     $('#mxp'+n).onclick=()=>{if(t.playing){t.step=Math.floor(t.pos());t.stop();if(n===2)synced=false}else{if(t.step>=t.bars*16)t.step=0;t.play(t.step)}};
@@ -672,13 +685,13 @@ function bindMixLoops(){
       t.loop=[lin[n],Math.min(Math.max(lin[n]+4,qBeat(t.pos())),lin[n]+64)];lin[n]=null;
       if(n===1&&t.playing&&st===0)mark(0,'good','¡Loop en el Deck 1! Ahora prepara el Deck 2.');
       if(n===2){if(!inZone2(t.loop[0])||!inZone2(t.loop[1]-1))say('mxal','bad','Ese loop del Deck 2 tiene azules. Ponlo en la zona verde, donde no hay bombo ni bajo.');
-        else if(t.playing&&st===1)mark(1,'good','¡Bien! El loop del Deck 2 quedó en la zona sin azules. Ahora sincroniza.')}};
+        else if(st===1)mark(1,'good',t.playing?'¡Bien! El loop del Deck 2 quedó en la zona sin azules. Ahora sincroniza.':'¡Bien! El loop quedó en la zona sin azules. Dale PLAY al Deck 2 y sincroniza.')}};
     $('#mxex'+n).onclick=()=>{if(t.loop){t.loop=null;
         if(n===2&&st===4)mark(4,'good','¡Entró la canción! Ahora mira la onda del Deck 2: baja el CH 1 antes de que lleguen sus azules.');
         if(n===2&&st<4&&st>=1)say('mxal','bad','Todavía no sueltes el loop del Deck 2: primero sincroniza y sube el CH 2.')}};
     $('#mxf'+n).oninput=()=>{setVol(n);if(n===2&&fd(2)>=60){if(st===3)mark(3,'good','¡Suenan los dos loops juntos y al mismo tiempo! Ahora suelta el loop del Deck 2.');
       else if(st<3&&D[2].playing&&!synced)say('mxal','bad','Ojo: los decks no están sincronizados y se escuchan los bombos desfasados. Primero oprime SYNC.')}}}
-  $('#mxsync').onclick=()=>{const A=D[1],B=D[2];if(!A.playing||!B.playing){say('mxal','bad','Para sincronizar, los dos decks tienen que estar sonando.');return}
+  $('#mxsync').onclick=()=>{const A=D[1],B=D[2];if(!A.playing||!B.playing){say('mxal','bad','Para sincronizar, los dos decks tienen que estar sonando: dale PLAY al Deck 2.');return}
     const c=ac(),now=c.currentTime;B.bpm=A.bpm;let e=null;for(let k=A.hist.length-1;k>=0;k--)if(A.hist[k][0]<=now){e=A.hist[k];break}
     let at=e?e[0]+((4-e[1]%4)%4)*A.spb():now+.05;while(at<now+.03)at+=4*A.spb();
     let from=Math.round(B.pos()/4)*4;if(B.loop&&(from<B.loop[0]||from>=B.loop[1]))from=B.loop[0];B.play(from,at);synced=true;$('#mxsync').classList.add('on');
