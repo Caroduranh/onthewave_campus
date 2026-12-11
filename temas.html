@@ -979,6 +979,28 @@ function camelot(){
     ${quiz('camelot',QX.camelot)}
   </div>`;
 }
+/* loop de house de 4 compases con el acorde de cada tonalidad */
+let NZB=null;function nzBuf(){const c=ac();if(!NZB||NZB.sampleRate!==c.sampleRate){NZB=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=NZB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}return NZB}
+function houseLoop(dest,keys,bpm=124,bars=4){const c=ac(),t0=c.currentTime+.06,sb=60/bpm/4,bus=c.createGain();bus.gain.value=.6;bus.connect(dest);
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.003;comp.connect(bus);
+  const nz=(t,len,type,f,q,v,dec)=>{const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=nzBuf();fl.type=type;fl.frequency.value=f;fl.Q.value=q;
+    g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);s.connect(fl).connect(g).connect(comp);s.start(t,Math.random()*.5);s.stop(t+len)};
+  const kick=t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);
+    g.gain.setValueAtTime(.95,t);g.gain.exponentialRampToValueAtTime(.001,t+.38);o.connect(g).connect(comp);o.start(t);o.stop(t+.4)};
+  const clap=t=>{[0,.012,.024].forEach((d,i)=>nz(t+d,.2,'bandpass',1500,1.2,i===2?.5:.3,i===2?.18:.03))};
+  const stab=(t,root,minor,v)=>{const f=c.createBiquadFilter(),g=c.createGain();f.type='lowpass';f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(700,t+.25);f.Q.value=3;
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+.3);f.connect(g).connect(comp);
+    const base=261.63*Math.pow(2,((root+5)%12-5)/12);[0,minor?3:4,7,minor?10:11].forEach((iv,i)=>{[-7,7].forEach(dt=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=base*Math.pow(2,iv/12);o.detune.value=dt;o.connect(f);o.start(t);o.stop(t+.32)})})};
+  const bass=(t,root,v)=>{const o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=420;o.type='sawtooth';
+    o.frequency.value=55*Math.pow(2,((root+3)%12)/12);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+sb*1.8);o.connect(f).connect(g).connect(comp);o.start(t);o.stop(t+sb*2)};
+  const n=keys.length,sv=n>1?.09:.13,bv=n>1?.22:.32;
+  for(let i=0;i<bars*16;i++){const t=t0+i*sb,st=i%16,bar=Math.floor(i/16);
+    if(st%4===0)kick(t);if(st===4||st===12)clap(t);
+    if(st%4===2)nz(t,.2,'highpass',7000,.7,.22,.16);else nz(t,.05,'highpass',9000,.7,st%2?.07:.11,.035);
+    if(bar>0||st>=8){ if([3,6,10,14].includes(st)&&!(bar===bars-1&&st===14))keys.forEach(k=>stab(t,camRoot(k),k.l==='A',sv));
+      if([2,6,10,14].includes(st))keys.forEach(k=>bass(t,camRoot(k),bv))}}
+  const end=t0+bars*16*sb;bus.gain.setValueAtTime(.6,end-.05);bus.gain.linearRampToValueAtTime(.0001,end+.35);
+  return{stop(){const x=c.currentTime;try{bus.gain.cancelScheduledValues(x);bus.gain.setValueAtTime(bus.gain.value,x);bus.gain.linearRampToValueAtTime(.0001,x+.08);setTimeout(()=>{try{bus.disconnect()}catch(e){}},200)}catch(e){}}}}
 function chordPad(out,t,root,minor,len,vol=.06){const c=ac(),g=c.createGain(),f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2400;
   g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol,t+.08);g.gain.setValueAtTime(vol,t+len-.4);g.gain.linearRampToValueAtTime(.0001,t+len);
   const base=130.81*Math.pow(2,root/12);[0,minor?3:4,7,12].forEach((iv,i)=>{const o=c.createOscillator();o.type=i%2?'triangle':'sawtooth';o.frequency.value=base*Math.pow(2,iv/12);o.detune.value=i%2?6:-6;o.connect(f);o.start(t);o.stop(t+len+.05)});
@@ -986,7 +1008,7 @@ function chordPad(out,t,root,minor,len,vol=.06){const c=ac(),g=c.createGain(),f=
   f.connect(g).connect(out)}
 function bindCamelot(){
   let K={1:null,2:null},my=gen;const out=ac().createGain();out.gain.value=.9;out.connect(ac().destination);decks.push({kill(){try{out.disconnect()}catch(e){}}});
-  const play=(keys)=>{const c=ac(),t=c.currentTime+.05;keys.forEach(k=>chordPad(out,t,camRoot(k),k.l==='A',2.6,keys.length>1?.05:.07))};
+  let HL=null;const play=(keys)=>{if(HL)HL.stop();HL=houseLoop(out,keys)};decks.push({kill(){if(HL)HL.stop()}});
   const paint=()=>{[1,2].forEach(d=>{const me=K[d],ot=K[3-d];
       document.querySelectorAll(`.cseg[data-w="${d}"]`).forEach(g=>{const k={n:+g.dataset.k.slice(0,-1),l:g.dataset.k.slice(-1)},r=ot?(d===2?camRel(ot,k):camRel(k,ot)):null;
         g.classList.toggle('pick',!!me&&camStr(me)===camStr(k));g.classList.toggle('ok',r==='ok'||r==='same');g.classList.toggle('boost',r==='boost');g.classList.toggle('dim',r==='no'&&!(me&&camStr(me)===camStr(k)))});
