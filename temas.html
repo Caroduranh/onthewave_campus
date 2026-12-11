@@ -297,6 +297,26 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .fxtl>span{position:absolute;inset:0 12px}
 .fxtl b{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#D6B16A}
 
+
+/* mixer EQ swap */
+.eqmx{padding:20px clamp(10px,3vw,22px)}
+.mxrow{display:flex;justify-content:center;gap:clamp(10px,3vw,26px);position:relative;z-index:1}
+.mxch{display:flex;flex-direction:column;align-items:center;gap:8px}
+.mxhd{font:700 11px 'Helvetica Neue',Arial,sans-serif;color:#d6d4cf;letter-spacing:.3px;white-space:nowrap}
+.mxk{display:flex;flex-direction:column;align-items:center;gap:3px}
+.mxl{font:700 10px 'Helvetica Neue',Arial,sans-serif;color:#ecebe8;letter-spacing:.4px}
+.mxkn{position:relative;width:clamp(48px,11vw,62px);height:clamp(48px,11vw,62px)}
+.mxkn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.mxkn .cap{position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#4c4c50,#1a1a1c 70%);box-shadow:0 0 0 2px #0b0b0c,0 4px 8px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.15)}
+.mxkn .cap i{position:absolute;left:50%;top:6%;width:3px;height:36%;margin-left:-1.5px;border-radius:2px;background:#fff}
+.mxk.off .mxl{color:#f87171}
+.mxf{position:relative;width:34px;height:110px;margin-top:6px}
+.mxslot{position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;border-radius:3px;background:#0b0b0c;box-shadow:inset 0 1px 2px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.06)}
+.mxcap{position:absolute;left:0;width:34px;height:18px;margin-top:-9px;border-radius:3px;background:linear-gradient(#5b5b60,#2c2c30);box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+.mxcap::after{content:'';position:absolute;left:4px;right:4px;top:8px;height:2px;background:#e9e9e9}
+.mxmid{display:flex;gap:6px;align-items:flex-end;padding-top:40px}
+.mxlv{--v:0;width:8px;height:230px;border-radius:3px;background:linear-gradient(to top,#22c55e 0,#22c55e 60%,#facc15 80%,#ef4444 100%);-webkit-mask:linear-gradient(to top,#000 calc(var(--v)*100%),rgba(0,0,0,.12) calc(var(--v)*100%));mask:linear-gradient(to top,#000 calc(var(--v)*100%),rgba(0,0,0,.12) calc(var(--v)*100%))}
+.eqbars{height:110px}
 /* rekordbox maqueta */
 .rbxw{position:relative;width:100%;overflow-x:auto;overflow-y:hidden;margin-top:10px;border-radius:12px;background:#000;-webkit-overflow-scrolling:touch}
 .rbx{position:absolute;left:0;top:0;width:1000px;height:600px;transform-origin:0 0;background:#0a0a0a;color:#e8e8e8;font:12px Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
@@ -620,6 +640,75 @@ function bindEq(){
   const tk=setInterval(()=>{if(my!==gen||!document.contains($('#steps')||document.body))return clearInterval(tk);if(stepI===5)check()},120);
   $('#swreset').onclick=()=>{stepI=0;tOff=0;bUpOk=false;fastT=0;check()};
   bindQuiz('eq',QE);
+}
+
+/* ---------- EQ: animación del EQ swap en el mixer de la controladora ---------- */
+const EQD_END=29;
+// ángulo de perilla: 0 = centro (12), -90 = 1/4, -135 = todo abajo
+function eqdState(t){const L=(a,b,t0,t1)=>t<=t0?a:t>=t1?b:a+(b-a)*(1-Math.cos(Math.PI*(t-t0)/(t1-t0)))/2;
+  return{A:{hi:L(0,-90,9,11),mid:L(0,-90,13,15),low:L(0,-135,17,17.6),f:L(1,0,24,26)},
+         B:{hi:L(L(0,-90,3,4.6),0,9,11),mid:L(L(0,-90,3.6,5.2),0,13,15),low:L(L(0,-135,4.2,5.6),0,21.6,22.6),f:L(0,1,6.4,8)}}}
+const EQD=[[0,1,'La canción A suena con la EQ al centro: HIGH, MID y LOW a las 12.',null],
+ [3,2,'Prepara la canción B: HIGH y MID a 1/4, el LOW todo abajo.','B-hi'],
+ [6.2,2,'Sube el fader de la B: entra sin bajo, y le deja espacio a la A.','B-f'],
+ [9,3,'Intercambia los HIGH: sube el de la B al centro y baja el de la A a 1/4.','x-hi'],
+ [13,4,'Ahora los MID, perilla por perilla: B al centro, A a 1/4.','x-mid'],
+ [17,5,'Quita todo el LOW de la canción A.','A-low'],
+ [18,5,'Espera un compás sin bajo…  1',null],[18+60/125,5,'Espera un compás sin bajo…  1 · 2',null],[18+120/125,5,'Espera un compás sin bajo…  1 · 2 · 3',null],[18+180/125,5,'Espera un compás sin bajo…  1 · 2 · 3 · 4',null],
+ [21.4,6,'Sube el LOW de la B al centro: entra su bajo, sin chocar.','B-low'],
+ [24,7,'Baja el fader de la A.','A-f'],
+ [26.4,7,'¡Listo! La B suena sola con la EQ al centro.',null]];
+const EQD_KN=(ch,b,lab,col)=>`<div class="mxk" data-k="${ch}-${b}"><span class="mxl">${lab}</span><div class="mxkn"><svg viewBox="0 0 62 62"><path class="trk" stroke="rgba(255,255,255,.14)" stroke-width="3" fill="none"/><path class="val" stroke="${col}" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg><div class="cap"><i></i></div></div></div>`;
+function eqDemoHTML(){const ch=(c,n)=>`<div class="mxch"><div class="mxhd">CH ${n} · ${c==='A'?SONGS.A.name:SONGS.C.name}</div>
+    ${EQD_KN(c,'hi','HI','#f5f5f4')}${EQD_KN(c,'mid','MID','#f59e0b')}${EQD_KN(c,'low','LOW','#3b82f6')}
+    <div class="mxf" data-k="${c}-f"><div class="mxslot"></div><div class="mxcap"></div></div><span class="mxl">CH ${n}</span></div>`;
+  return `<div class="wide hw"><h4 style="margin:0">El EQ swap en tu controladora</h4>
+  <div class="hwgrid"><div><div class="hwp eqmx"><div class="mxrow">${ch('A',1)}<div class="mxmid"><div class="mxlv" id="eqlvA"></div><div class="mxlv" id="eqlvB"></div></div>${ch('B',2)}</div><i class="hwfinger" aria-hidden="true"></i></div>
+    <div class="hwwave eqbars"><canvas id="eqdcv"></canvas></div>
+    <div class="hwcap"><b id="eqdstep">1</b><span id="eqdtxt"></span></div>
+    <div class="row" style="gap:8px;margin-top:6px"><button class="btn pri" id="eqdsnd">🔊 Ver con sonido</button><button class="btn" id="eqdre">↺ Desde el inicio</button></div></div>
+  <ol class="hwlist"><li><span><b>A al centro</b> la canción que suena tiene HIGH, MID y LOW a las 12.</span></li><li><span><b>B entra preparada</b> HIGH y MID a 1/4 y sin LOW, y subes su fader. Así le deja espacio a la A.</span></li>
+    <li><span><b>HIGH por HIGH</b> sube el de la B y baja el de la A al mismo tiempo.</span></li><li><span><b>MID por MID</b> lo mismo con los medios.</span></li>
+    <li><span><b>Fuera el bajo de la A</b> quitas todo su LOW y esperas un compás sin bajo.</span></li><li><span><b>Entra el bajo de la B</b> subes su LOW al centro: los bajos nunca suenan juntos.</span></li><li><span><b>Sale la A</b> bajas su fader.</span></li></ol></div></div>`}
+function eqdArc(a){const R=26,p=x=>[31+R*Math.sin(x*Math.PI/180),31-R*Math.cos(x*Math.PI/180)],arc=(a0,a1)=>{const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${R} ${R} 0 ${Math.abs(a1-a0)>180?1:0} ${a1>a0?1:0} ${x1} ${y1}`};
+  return{trk:arc(-135,135),val:Math.abs(a)<2?'':a<0?arc(a,0):arc(0,a)}}
+function eqdDb(a){return a<=-130?-40:a<=0?-30*(-a/135):6*a/135}
+function initEqDemo(host){
+  const my=gen,q=s=>host.querySelector(s);let t=0,last=performance.now(),snd=null,paused=false;
+  host.querySelectorAll('.mxkn .trk').forEach(p=>p.setAttribute('d',eqdArc(0).trk));
+  const E1=energy(SONGS.A),E2=energy(SONGS.C),cv=q('#eqdcv');
+  const stopSnd=()=>{if(snd){snd.forEach(d=>d.kill());snd=null;q('#eqdsnd').textContent='🔊 Ver con sonido'}};
+  q('#eqdre').onclick=()=>{t=0;if(snd){stopSnd();startSnd()}};
+  const startSnd=()=>{const A=Track(SONGS.A,{vol:1}),B=Track(SONGS.C,{vol:0});snd=[A,B];decks.push(A,B);t=0;
+    Promise.all([loadSong(SONGS.A),loadSong(SONGS.C)]).then(()=>{if(snd!==null&&snd[0]===A){const at=ac().currentTime+.1;A.play(8*16,at);B.play(48*16,at);t=-.1}});q('#eqdsnd').textContent='■ Sin sonido'};
+  q('#eqdsnd').onclick=()=>{if(snd)stopSnd();else startSnd()};
+  decks.push({kill:stopSnd});
+  const finger=(k,on)=>{const f=q('.hwfinger'),st=q('.eqmx');if(!k){f.classList.remove('on','down');return}
+    const el=k==='B-f'||k==='A-f'?q(`[data-k="${k}"] .mxcap`):q(`[data-k="${k}"] .mxkn`);if(!el)return;const r=el.getBoundingClientRect(),R=st.getBoundingClientRect();
+    f.style.setProperty('--fs',Math.max(r.width,r.height)*1.15+'px');f.style.left=(r.left-R.left+r.width/2)+'px';f.style.top=(r.top-R.top+r.height/2)+'px';f.classList.add('on');f.classList.toggle('down',on)};
+  const loop=()=>{if(my!==gen||!document.contains(cv))return;const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(!paused)t+=dt;
+    if(t>EQD_END){t=0;if(snd){stopSnd();startSnd()}}
+    render(Math.max(0,t));requestAnimationFrame(loop)};
+  const render=tt=>{const S=eqdState(tt);
+    for(const c of ['A','B'])for(const b of ['hi','mid','low']){const a=S[c][b],w=host.querySelector(`[data-k="${c}-${b}"]`);w.querySelector('.val').setAttribute('d',eqdArc(a).val);w.querySelector('.cap').style.transform=`rotate(${a}deg)`;w.classList.toggle('off',a<=-130)}
+    for(const c of ['A','B']){const f=S[c].f;host.querySelector(`[data-k="${c}-f"] .mxcap`).style.top=`${(1-f)*100}%`}
+    let e=EQD[0];for(const x of EQD)if(tt>=x[0])e=x;q('#eqdstep').textContent=e[1];q('#eqdtxt').textContent=e[2];
+    const act=e[3],k=act==='x-hi'?(tt<10?'B-hi':'A-hi'):act==='x-mid'?(tt<14?'B-mid':'A-mid'):act==='B-hi'?(tt<3.6?'B-hi':tt<4.2?'B-mid':'B-low'):act==='A-low'?'A-low':act==='B-low'?'B-low':act;
+    const moving=act&&tt-e[0]<2.4;finger(moving?k:null,moving);
+    // medidores y barras por banda
+    const g=(c,b)=>Math.pow(10,eqdDb(S[c][b])/20)*S[c].f,st=Math.floor(tt*125/60*4);
+    const e1=E1[(8*16+st)%E1.length],e2=E2[(48*16+st)%E2.length];
+    const lvA=Math.max(e1[0]*g('A','low'),e1[1]*g('A','mid'),e1[2]*g('A','hi')),lvB=Math.max(e2[0]*g('B','low'),e2[1]*g('B','mid'),e2[2]*g('B','hi'));
+    q('#eqlvA').style.setProperty('--v',lvA);q('#eqlvB').style.setProperty('--v',lvB);
+    const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(W){if(cv.width!==Math.round(W*dpr)){cv.width=W*dpr;cv.height=H*dpr}const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+      const bands=[['LOW','low',0,'#3b82f6'],['MID','mid',1,'#f59e0b'],['HIGH','hi',2,'#f5f5f4']],cw=W/3;x.font='700 11px Inter,sans-serif';
+      bands.forEach(([n,b,i,col],j)=>{const va=e1[i]*g('A',b),vb=e2[i]*g('B',b),x0=j*cw+cw*.18,bw=cw*.28,h=H-22;
+        x.fillStyle=col;x.globalAlpha=.95;x.fillRect(x0,H-6-va*h,bw,va*h);x.globalAlpha=.55;x.fillRect(x0+bw+6,H-6-vb*h,bw,vb*h);x.globalAlpha=1;
+        x.fillStyle='rgba(255,255,255,.75)';x.fillText(n,x0,12);x.fillStyle='rgba(255,255,255,.45)';x.fillText('A',x0+bw/2-3,H-8-va*h-2>14?H-8-va*h-2:H-8);x.fillText('B',x0+bw+6+bw/2-3,H-8-vb*h-2>14?H-8-vb*h-2:H-8);
+        if(va>.08&&vb>.08&&b==='low'){x.fillStyle='#f87171';x.fillText('¡chocan!',x0,26)}})}
+    if(snd){const c=ac().currentTime;[['A',snd[0]],['B',snd[1]]].forEach(([ch,d])=>{d.high.gain.setTargetAtTime(eqdDb(S[ch].hi),c,.03);d.mid.gain.setTargetAtTime(eqdDb(S[ch].mid),c,.03);d.low.gain.setTargetAtTime(eqdDb(S[ch].low),c,.03);d.vol.gain.setTargetAtTime(S[ch].f,c,.03)})}};
+  window.__eqdSeek=tt=>{paused=true;t=tt;render(tt)};window.__eqd={st:eqdState,db:eqdDb,ga:SONGS.A.gain,gb:SONGS.C.gain};
+  requestAnimationFrame(loop);
 }
 
 /* ---------- TEMA: leer la onda (Rekordbox, 3 bandas) ---------- */
@@ -1288,6 +1377,7 @@ function open(id){
   const stg=L.querySelector('.stage');stg.insertAdjacentHTML('afterbegin',sum);
   if(id==='rekordbox'){stg.querySelector('.sum .sg').insertAdjacentHTML('beforeend',rbxDemoHTML());initRbxDemo(stg.querySelector('.sum .wide'));bindRekordbox()}
   if(id==='loops'){const tip=stg.querySelector('.sum .tip');tip.insertAdjacentHTML('afterend',loopDemoHTML());initLoopDemo()}
+  if(id==='eq'){const sg=stg.querySelector('.sum .sg');sg.insertAdjacentHTML('beforeend',eqDemoHTML());initEqDemo(sg.lastElementChild)}
   if(id==='cue'){const tip=stg.querySelector('.sum .tip');tip.insertAdjacentHTML('afterend',cueDemoHTML());initCueDemo()}
   const firstPrac=stg.children[1];if(firstPrac&&!firstPrac.classList.contains('prac'))firstPrac.insertAdjacentHTML('beforebegin','<div class="prac">Práctica interactiva</div>');
   L.scrollIntoView({behavior:'smooth',block:'start'});
