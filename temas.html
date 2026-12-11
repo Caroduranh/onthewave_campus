@@ -298,6 +298,29 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .fxtl b{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#D6B16A}
 
 
+
+/* efectos estilo XDJ-RX3 */
+.fxhw{padding:18px clamp(10px,3vw,22px)}
+.fxlcd{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-radius:6px;background:#0a0f1a;border:1px solid #000;box-shadow:inset 0 0 12px rgba(0,0,0,.8);margin-bottom:14px;font-family:'Helvetica Neue',Arial,sans-serif}
+.fxlcd span{display:flex;flex-direction:column}.fxlcd i{font-style:normal;font-size:9px;color:#6b86b3;letter-spacing:.5px}.fxlcd b{color:#e6f0ff;font-size:15px}
+.fxgrid{position:relative;z-index:1;display:grid;grid-template-columns:1.6fr 1fr;gap:14px}@media(max-width:760px){.fxgrid{grid-template-columns:1fr}}
+.fxsec{border:1px solid rgba(0,0,0,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.05);border-radius:10px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:10px}
+.fxsec .hwlp{margin:0;font-size:12px;color:#ecebe8}
+.fxrow{display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap}
+.fxk{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:84px}
+.fxk .hwt{font-size:clamp(9px,2vw,11px);display:flex;align-items:center;gap:5px}.fxn{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#D6B16A;color:#1a1408;font:900 10px Archivo,sans-serif;font-style:normal}
+.fxv{font:600 10px 'Helvetica Neue',Arial,sans-serif;color:#9fb6dc;min-height:12px}
+.fxk .k{display:flex;justify-content:center}
+.fxbt{display:flex;gap:8px}.fxbt .hwbtn.sq{--s:clamp(34px,8vw,42px);cursor:pointer}.fxbt .hwbtn.sq:active{transform:translateY(1px) scale(.94)}
+.fxonb{width:62px;height:40px;border-radius:6px;border:1px solid #0b0b0c;background:linear-gradient(#4a4a4f,#2a2a2e);color:#ddd;font:800 13px 'Helvetica Neue',Arial,sans-serif;box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.15);cursor:pointer}
+.fxonb.on{background:linear-gradient(#ff6a6a,#c8202a);color:#fff;box-shadow:0 0 18px rgba(255,60,60,.6),0 3px 6px rgba(0,0,0,.6);animation:fxbl .96s steps(2,start) infinite}
+@keyframes fxbl{50%{filter:brightness(.7)}}
+.cfxb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cfxbtn{padding:8px 4px;border-radius:5px;border:1px solid #0b0b0c;background:linear-gradient(#45454a,#2a2a2e);color:#cfcfd2;font:700 11px 'Helvetica Neue',Arial,sans-serif;cursor:pointer}
+.cfxbtn.on{background:linear-gradient(#7fb2ff,#2f6df6);color:#fff;box-shadow:0 0 14px rgba(80,140,255,.55)}.cfxbtn.dis{opacity:.55}
+.fxparts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.fxparts span{display:flex;flex-direction:column;align-items:center;padding:6px 10px;border-radius:8px;background:var(--p2);font-size:12px;color:var(--muted)}
+.fxparts span b{color:var(--ink);font-size:15px}.fxparts span.on{outline:2px solid var(--gold)}.fxparts span.on b{color:var(--gold)}
+.fxrv{position:absolute;left:0;top:20%;bottom:20%;width:100%;background:linear-gradient(90deg,rgba(214,177,106,.85),rgba(214,177,106,0));border-radius:8px}
 /* mixer EQ swap */
 .eqmx{padding:20px clamp(10px,3vw,22px)}
 .mxrow{display:flex;justify-content:center;gap:clamp(10px,3vw,26px);position:relative;z-index:1}
@@ -1195,48 +1218,80 @@ function bindCamelot(){
 
 /* ---------- TEMA: Efectos ---------- */
 const PARTS=[['1/8',.5],['1/4',1],['1/2',2],['3/4',3],['1',4]];
+const FXL=['DELAY','ECHO','SPIRAL','REVERB'],CHL=['1','2','MASTER'],CFX=['DUB ECHO','SWEEP','NOISE','FILTER'];
+const FXINFO=[['BEAT FX SELECT','Elige el efecto: DELAY, ECHO, SPIRAL, REVERB… El nombre sale en la pantalla.'],
+ ['◀ BEAT ▶','Cambia la partición: cada cuánto se repite el efecto. ◀ la hace más corta, ▶ más larga.'],
+ ['CH SELECT','A dónde va el efecto: al canal 1, al canal 2 o al MASTER (toda la mezcla). Si eliges un canal que no suena, no pasa nada.'],
+ ['TIME','Afina el tiempo del efecto a mano, más corto o más largo que la partición. Al centro sigue la partición exacta.'],
+ ['LEVEL/DEPTH','Cuánto efecto se mezcla con la canción: a la izquierda casi nada, a la derecha mucho.'],
+ ['ON/OFF','Enciende y apaga el efecto. Mientras está encendido, el botón titila.'],
+ ['COLOR FX · FILTER','Elige FILTER y gira la perilla COLOR del canal: a la izquierda LOW PASS (más oscuro), a la derecha HIGH PASS (más delgado).']];
 function fx(){
-  return `<div class="lh"><h2>Efectos</h2><p>Los efectos cambian el sonido por un momento. El ECHO repite lo que suena; el SPIRAL también, pero cada repetición cambia de tono y se va desvaneciendo. La partición decide cada cuánto se repite.</p></div>
+  const kn=(id,lab,min,max,val,ctr,n,step=1)=>`<div class="fxk"><span class="hwt"><em class="fxn">${n}</em>${lab}</span><div class="k"><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" data-center="${ctr}" aria-label="${lab}"></div><span class="fxv" id="${id}v"></span></div>`;
+  return `<div class="lh"><h2>Efectos</h2><p>Los efectos cambian el sonido por un momento. Aquí tienes la sección BEAT FX como en la XDJ-RX3: elige el efecto, a qué canal va, la partición y cuánto se mezcla. Al lado, el COLOR FX con el FILTER.</p></div>
   <div class="stage">
     ${miniDeck('fx',SONGS.A.name,`<div class="rbbtns"><button class="rbplay" id="fxplay" data-midi="d0.play" aria-label="Play">▶</button></div>`)}
-    <div class="fxpanel"><div class="fxhd"><span class="lbl">BEAT FX</span><span class="fxms" id="fxms"></span></div>
-      <div class="row" style="justify-content:space-between;align-items:flex-start;gap:14px">
-        <div><div class="lbl">Efecto</div><div class="seg" id="fxtype"><button class="on" data-t="echo">ECHO</button><button data-t="spiral">SPIRAL</button></div>
-          <div class="lbl" style="margin-top:12px">Partición</div><div class="seg" id="fxbeat">${PARTS.map(([l],i)=>`<button data-b="${i}" class="${i===2?'on':''}">${l}</button>`).join('')}</div></div>
-        <div style="min-width:180px;flex:1"><div class="lbl">Level / Depth</div><input type="range" id="fxlev" min="0" max="100" value="70" data-midi="fx.lev" aria-label="Level depth"></div>
-        <button class="fxon" id="fxon" data-midi="fx.on">ON</button></div>
-      <div class="fxtl" id="fxtl" aria-hidden="true"></div>
-      <p class="lbl" style="margin:6px 0 0">Cada punto es una repetición del eco en dos compases. Mientras más corta la partición, más rápido se repite.</p></div>
+    <div class="hwp fxhw"><div class="fxlcd"><span><i>BEAT FX</i><b id="lcdfx">ECHO</b></span><span><i>BEAT</i><b id="lcdbt">1/2</b></span><span><i>TIME</i><b id="lcdms">480 ms</b></span><span><i>CH</i><b id="lcdch">1</b></span><span><i>BPM</i><b>${SONGS.A.bpm.toFixed(1)}</b></span></div>
+      <div class="fxgrid">
+        <div class="fxsec"><span class="hwlp">BEAT FX</span>
+          <div class="fxrow">${kn('fxsel','BEAT FX SELECT',0,3,1,1.5,1)}
+            <div class="fxk"><span class="hwt"><em class="fxn">2</em>BEAT</span><div class="fxbt"><button class="hwbtn sq" id="fxdn" aria-label="Partición más corta">◀</button><button class="hwbtn sq" id="fxup" aria-label="Partición más larga">▶</button></div><span class="fxv" id="fxbtv"></span></div>
+            ${kn('fxch','CH SELECT',0,2,0,1,3)}</div>
+          <div class="fxrow">${kn('fxtime','TIME',-100,100,0,0,4)}${kn('fxlev','LEVEL/DEPTH',0,100,70,50,5)}
+            <div class="fxk"><span class="hwt"><em class="fxn">6</em>ON/OFF</span><button class="fxonb" id="fxon" aria-label="Efecto on/off">ON</button><span class="fxv" id="fxonv"></span></div></div></div>
+        <div class="fxsec cfx"><span class="hwlp">SOUND COLOR FX</span>
+          <div class="cfxb">${CFX.map((n,i)=>`<button class="cfxbtn${i===3?'':' dis'}" data-c="${i}">${n}</button>`).join('')}</div>
+          <div class="fxrow" style="justify-content:center">${kn('fxcol','COLOR',-100,100,0,0,7)}</div>
+          <p class="lbl" style="margin:0;text-align:center">◀ LOW PASS · HIGH PASS ▶</p></div></div></div>
+    <div class="card"><h3>Los botones, uno por uno</h3><ol class="hwlist">${FXINFO.map(([b,t])=>`<li><span><b>${b}</b> ${t}</span></li>`).join('')}</ol></div>
+    <div class="card"><h3>Cómo cambia según la partición</h3><p>Cada punto es una repetición del efecto en dos compases. Cambia la partición con ◀ ▶ y mira cómo se acercan o se separan.</p>
+      <div class="fxtl" id="fxtl" aria-hidden="true"></div><div class="fxparts" id="fxparts"></div></div>
     <div class="card"><h3>Reto: tu primer efecto</h3>
-      ${stepsUI('fxsteps',['Dale PLAY a la canción','Enciende el ECHO en 1/2 y escucha las repeticiones','Cambia la partición a 1/8: eco corto y rápido','Ahora prueba el SPIRAL: cada repetición cambia de tono','Salida con eco: con el efecto encendido en 1, pausa la canción y deja que el eco la termine'])}
+      ${stepsUI('fxsteps',['Dale PLAY a la canción','CH SELECT en 1, ECHO en 1/2 y ON: escucha las repeticiones','Con ◀ BEAT baja la partición a 1/8: eco corto y rápido','Pon el CH SELECT en 2: el efecto se va al canal 2 y aquí deja de sonar','Vuelve al canal 1 y sube el LEVEL/DEPTH a la derecha','Gira el TIME: el eco se sale de la partición','FILTER: elige FILTER y gira el COLOR a la izquierda y a la derecha','Salida con eco: ECHO en 1, ON, y pausa la canción'])}
       <div class="alert" id="fxal" hidden style="margin-top:10px"></div></div>
     ${quiz('fx',QX.fx)}
   </div>`;
 }
 function bindFx(){
-  const c=ac(),A=Track(SONGS.A);decks.push(A);A.step=8*16;let my=gen,type='echo',bi=2,on=false,lev=.7;
+  const c=ac(),A=Track(SONGS.A);decks.push(A);A.step=8*16;let my=gen,type=1,bi=2,on=false,lev=.7,ch=0,tm=0,cfx=3,col=0,seenL=false,seenH=false,flt=false;
+  // filtro de color dentro del canal
+  A.high.disconnect();const cf=c.createBiquadFilter();cf.type='allpass';A.high.connect(cf).connect(A.vol);cf.connect(A.send);
   const inG=c.createGain(),dl=c.createDelay(4),fb=c.createGain(),ff=c.createBiquadFilter(),wet=c.createGain(),lfo=c.createOscillator(),lg=c.createGain();
-  inG.gain.value=0;ff.type='lowpass';ff.frequency.value=7000;wet.gain.value=lev;lfo.type='sawtooth';lfo.frequency.value=.35;lg.gain.value=0;
-  A.send.connect(inG).connect(dl);dl.connect(ff).connect(fb).connect(dl);dl.connect(wet).connect(master());lfo.connect(lg).connect(dl.delayTime);lfo.start();
-  decks.push({kill(){try{inG.disconnect();wet.disconnect();lfo.stop()}catch(e){}}});
-  const beatSec=()=>60/A.bpm,set=()=>{const t=c.currentTime,d=PARTS[bi][1]*beatSec();dl.delayTime.setTargetAtTime(d,t,.01);
-    fb.gain.setTargetAtTime(type==='echo'?.5:.66,t,.02);ff.type=type==='echo'?'lowpass':'highpass';ff.frequency.setTargetAtTime(type==='echo'?7000:260,t,.02);
-    lg.gain.setTargetAtTime(type==='spiral'?d*.12:0,t,.05);wet.gain.setTargetAtTime(lev*(type==='spiral'?1.1:1),t,.02);
-    $('#fxms').textContent=`${PARTS[bi][0]} = ${Math.round(d*1000)} ms a 124 BPM`;
-    $('#fxtl').innerHTML='<span>'+Array.from({length:Math.floor(8/PARTS[bi][1])+1},(_,r)=>{const x=r*PARTS[bi][1]/8*100,a=Math.pow(type==='echo'?.5:.66,r);return x<=100?`<b style="left:${x}%;opacity:${Math.max(.12,a)};transform:translate(-50%,-50%) scale(${.5+a*.7})${type==='spiral'?` translateY(${-r*2}px)`:''}"></b>`:''}).join('')+'</span>'};
-  const ui=()=>{const p=$('#fxplay');p.classList.toggle('on',A.playing);p.textContent=A.playing?'❚❚':'▶';$('#fxon').classList.toggle('on',on);deckClock('fx',A)};
+  const cv=c.createConvolver(),rvG=c.createGain();{const L=c.sampleRate*2.6,b=c.createBuffer(2,L,c.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);for(let i=0;i<L;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/L,2.4)}cv.buffer=b}
+  inG.gain.value=0;ff.type='lowpass';ff.frequency.value=7000;wet.gain.value=lev;lfo.type='sawtooth';lfo.frequency.value=.35;lg.gain.value=0;rvG.gain.value=0;
+  A.send.connect(inG);inG.connect(dl);dl.connect(ff).connect(fb).connect(dl);dl.connect(wet).connect(master());inG.connect(cv).connect(rvG).connect(master());lfo.connect(lg).connect(dl.delayTime);lfo.start();
+  decks.push({kill(){try{inG.disconnect();wet.disconnect();rvG.disconnect();lfo.stop()}catch(e){}}});
+  const K={};['fxsel','fxch','fxtime','fxlev','fxcol'].forEach(id=>{const i=$('#'+id);K[id]=knobify(i,id==='fxcol'?'#5b8cff':'#D6B16A')});
+  const beatSec=()=>60/A.bpm,dsec=()=>PARTS[bi][1]*beatSec()*Math.pow(2,tm/100);
+  const set=()=>{const t=c.currentTime,d=Math.min(3.9,dsec()),act=on&&ch!==1;
+    inG.gain.setTargetAtTime(act?1:0,t,.01);
+    const isRv=type===3;dl.delayTime.setTargetAtTime(d,t,.01);
+    fb.gain.setTargetAtTime(isRv?0:type===0?.18:type===1?.5:.66,t,.02);ff.type=type===2?'highpass':'lowpass';ff.frequency.setTargetAtTime(type===2?260:7000,t,.02);
+    lg.gain.setTargetAtTime(type===2?d*.12:0,t,.05);wet.gain.setTargetAtTime(isRv?0:lev*(type===2?1.1:1),t,.02);rvG.gain.setTargetAtTime(isRv?lev*.9:0,t,.03);
+    // filtro
+    if(cfx===3&&Math.abs(col)>4){cf.type=col<0?'lowpass':'highpass';cf.frequency.setTargetAtTime(col<0?20000*Math.pow(180/20000,-col/100):30*Math.pow(6000/30,col/100),t,.03);cf.Q.value=1.3}else cf.type='allpass';
+    $('#lcdfx').textContent=FXL[type];$('#lcdbt').textContent=isRv?'—':PARTS[bi][0];$('#lcdms').textContent=isRv?'2.6 s':Math.round(d*1000)+' ms';$('#lcdch').textContent=CHL[ch];
+    $('#fxon').classList.toggle('on',on);$('#fxselv').textContent=FXL[type];$('#fxchv').textContent=CHL[ch];$('#fxbtv').textContent=isRv?'—':PARTS[bi][0];$('#fxtimev').textContent=tm?(tm>0?'+':'')+tm+'%':'centro';$('#fxlevv').textContent=Math.round(lev*100)+'%';$('#fxcolv').textContent=Math.abs(col)<5?'centro':col<0?'LPF '+(-col)+'%':'HPF '+col+'%';$('#fxonv').textContent=on?'encendido':'apagado';
+    document.querySelectorAll('.cfxbtn').forEach((b,i)=>b.classList.toggle('on',i===cfx));
+    const n=Math.floor(8/(PARTS[bi][1]*Math.pow(2,tm/100)))+1,g=type===0?.18:type===1?.5:.66;
+    $('#fxtl').innerHTML=isRv?'<span><em class="fxrv"></em></span>':'<span>'+Array.from({length:Math.min(n,70)},(_,r)=>{const x=r*PARTS[bi][1]*Math.pow(2,tm/100)/8*100,a=Math.pow(g,r);return x<=100?`<b style="left:${x}%;opacity:${Math.max(.12,a)};transform:translate(-50%,-50%) scale(${.5+.5*Math.max(.2,a)})"></b>`:''}).join('')+'</span>';
+    $('#fxparts').innerHTML=PARTS.map(([l,b],i)=>`<span class="${i===bi?'on':''}"><b>${l}</b>${Math.round(b*beatSec()*1000)} ms</span>`).join('')};
+  const ui=()=>{const p=$('#fxplay');p.classList.toggle('on',A.playing);p.textContent=A.playing?'❚❚':'▶';deckClock('fx',A)};
   const loop=()=>{if(my!==gen||!$('#fxz'))return;drawWave($('#fxz'),A,{zoom:1});drawWave($('#fxo'),A,{});ui();requestAnimationFrame(loop)};
   seekOn($('#fxo'),A);
+  const ok=(i,msg)=>{if(markStep('fxsteps',i))say('fxal','good',msg)};
   $('#fxplay').onclick=()=>{if(A.playing){A.step=Math.floor(A.pos());A.stop();
-      if(on&&PARTS[bi][1]===4&&markStep('fxsteps',4))say('fxal','good','¡Salida con eco! La canción se apagó y las repeticiones la terminaron. Así se cierra una mezcla con estilo.')}
-    else{if(A.step>=A.bars*16)A.step=0;A.play(qBeat(A.step));markStep('fxsteps',0)}};
-  $('#fxon').onclick=()=>{on=!on;inG.gain.setTargetAtTime(on?1:0,c.currentTime,.01);
-    if(on&&A.playing&&type==='echo'&&bi===2&&markStep('fxsteps',1))say('fxal','good','¡Escucha! Cada medio compás se repite lo que suena.')};
-  document.querySelectorAll('#fxtype button').forEach(b=>b.onclick=()=>{type=b.dataset.t;document.querySelectorAll('#fxtype button').forEach(x=>x.classList.toggle('on',x===b));set();
-    if(type==='spiral'&&on&&A.playing&&markStep('fxsteps',3))say('fxal','good','¿Lo oyes caer? El SPIRAL da sensación de movimiento y espacio.')});
-  document.querySelectorAll('#fxbeat button').forEach(b=>b.onclick=()=>{bi=+b.dataset.b;document.querySelectorAll('#fxbeat button').forEach(x=>x.classList.toggle('on',x===b));set();
-    if(bi===0&&on&&A.playing&&markStep('fxsteps',2))say('fxal','good','Eco cortito y rápido: ideal para efectos creativos.')});
-  $('#fxlev').oninput=e=>{lev=e.target.value/100;set()};
+      if(on&&ch!==1&&type===1&&PARTS[bi][1]===4)ok(7,'¡Salida con eco! La canción se apagó y las repeticiones la terminaron. Así se cierra una mezcla con estilo.')}
+    else{if(A.step>=A.bars*16)A.step=0;A.play(qBeat(A.step));ok(0,'¡Suena! Ahora prepara el efecto.')}};
+  $('#fxon').onclick=()=>{on=!on;set();if(on&&A.playing&&ch===0&&type===1&&bi===2)ok(1,'¡Escucha! Cada medio compás se repite lo que suena.')};
+  $('#fxdn').onclick=()=>{bi=Math.max(0,bi-1);set();if(bi===0&&on&&A.playing)ok(2,'Eco cortito y rápido: ideal para efectos creativos.')};
+  $('#fxup').onclick=()=>{bi=Math.min(PARTS.length-1,bi+1);set()};
+  $('#fxsel').oninput=e=>{type=+e.target.value;set()};
+  $('#fxch').oninput=e=>{ch=+e.target.value;set();if(ch===1&&on&&A.playing)ok(3,'El efecto ahora va al canal 2, que no está sonando: por eso no lo oyes. Así eliges a dónde va el efecto.')};
+  $('#fxlev').oninput=e=>{lev=e.target.value/100;set();if(lev>=.9&&ch===0&&on&&A.playing)ok(4,'Mucho efecto: se mezcla casi tanto como la canción.')};
+  $('#fxtime').oninput=e=>{tm=+e.target.value;set();if(Math.abs(tm)>=40&&on&&A.playing)ok(5,'Con el TIME el eco ya no cae exacto en la partición: suena más libre. Doble clic lo regresa al centro.')};
+  $('#fxcol').oninput=e=>{col=+e.target.value;set();if(cfx===3&&A.playing){if(col<-40)seenL=true;if(col>40)seenH=true;if(seenL&&seenH)ok(6,'A la izquierda se oscurece (LOW PASS), a la derecha se adelgaza (HIGH PASS).')}};
+  document.querySelectorAll('.cfxbtn').forEach(b=>b.onclick=()=>{if(b.classList.contains('dis')){say('fxal','bad','En esta práctica usamos el FILTER. Los otros COLOR FX funcionan igual: eliges el botón y giras COLOR.');return}cfx=+b.dataset.c;set()});
   set();loop();bindQuiz('fx',QX.fx);
 }
 
@@ -1604,6 +1659,8 @@ eq:`<div class="sg"><div><h4>¿Cómo funciona la EQ?</h4><p>Divide la música en
 <ul class="kv"><li><b>A la derecha · HIGH PASS</b> se cortan los graves; quedan medios y agudos. Suena más brillante, ligero y delgado</li><li><b>A la izquierda · LOW PASS</b> se cortan los agudos; quedan graves y medios. Suena más oscuro, profundo y "cerrado"</li></ul></div></div>`,
 fx:`<div class="sg"><div><h4>¿Qué son los efectos?</h4><p>Los efectos (FX) modifican temporalmente el sonido de una canción. Sirven para crear transiciones, generar tensión, rellenar espacios y hacer la mezcla más creativa.</p></div>
 <div><h4>Efectos de particiones rítmicas</h4><ul class="kv"><li><b>ECHO</b> repite el sonido varias veces</li><li><b>SPIRAL</b> como el Echo, pero cada repetición cambia de tono y se desvanece: sensación de caída, movimiento y espacio</li></ul></div>
+<div><h4>Los botones del BEAT FX</h4><ul class="kv"><li><b>ON/OFF</b> enciende y apaga el efecto</li><li><b>LEVEL/DEPTH</b> cuánto efecto se mezcla</li><li><b>TIME</b> afina el tiempo a mano</li><li><b>◀ BEAT ▶</b> la partición</li><li><b>CH SELECT</b> a dónde va el efecto: canal 1, canal 2 o MASTER</li></ul></div>
+<div><h4>Filtros (COLOR FX)</h4><p>Eliges FILTER y giras la perilla COLOR de cada canal: a la izquierda LOW PASS (se oscurece), a la derecha HIGH PASS (se adelgaza). Al centro no hace nada.</p></div>
 <div><h4>Particiones de tiempo</h4><p>Deciden cuándo se repite el eco.</p><ul class="kv"><li><b>1</b> un compás completo</li><li><b>3/4</b> tres tiempos</li><li><b>1/2</b> medio compás</li><li><b>1/4</b> un cuarto de tiempo</li><li><b>1/8</b> un octavo: eco corto y muy rápido, ideal para efectos creativos</li></ul></div></div>`};
 const QX={
 rekordbox:[{q:'¿En qué modo de Rekordbox mezclas con tu controladora?',o:['EXPORT','PERFORMANCE','EDIT'],a:1,w:'EXPORT es para organizar tu música; PERFORMANCE muestra los decks para mezclar.'},
@@ -1621,7 +1678,7 @@ cue:[{q:'¿Qué pasa cuando sueltas el botón CUE?',o:['La canción sigue sonand
 camelot:[{q:'En Camelot, la letra A significa…',o:['Mayor','Menor','Agudo'],a:1,w:'A = menor, B = mayor.'},
  {q:'Estás en 8A. ¿Cuál mezcla bien?',o:['3B','9A','12A'],a:1,w:'Mismo número o vecinos con la misma letra: 7A, 9A u 8B.'},
  {q:'La energía de un set depende de…',o:['Solo de Camelot','La intensidad, el groove, la percusión, la tensión y la dinámica','Solo del BPM'],a:1,w:'Camelot ayuda a mezclar limpio, pero la energía es mucho más.'}],
-fx:[{q:'¿Qué hace el SPIRAL?',o:['Repite el sonido igual siempre','Repite y cada repetición cambia de tono y se desvanece','Corta los graves'],a:1,w:'Da sensación de caída, movimiento y espacio.'},
+fx:[{q:'Encendiste el efecto pero no se oye nada. ¿Qué revisas primero?',o:['El CH SELECT: que el efecto vaya al canal que está sonando','El BPM de la canción','El crossfader'],a:0,w:'El CH SELECT decide a dónde va el efecto. Si está en un canal que no suena, no oyes nada.'},{q:'¿Qué hace el SPIRAL?',o:['Repite el sonido igual siempre','Repite y cada repetición cambia de tono y se desvanece','Corta los graves'],a:1,w:'Da sensación de caída, movimiento y espacio.'},
  {q:'Una partición de 1/2 repite el eco cada…',o:['Medio compás','Un compás completo','Un octavo de tiempo'],a:0,w:'1 = compás completo, 1/2 = medio compás, 1/8 = muy rápido.'},
  {q:'Los efectos sirven para…',o:['Cambiar la tonalidad para siempre','Crear transiciones, tensión y rellenar espacios','Organizar la música'],a:1,w:'Modifican el sonido de forma temporal.'}]};
 
