@@ -281,12 +281,88 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .fxtl{position:relative;height:46px;margin-top:14px;border-radius:10px;background:#07080d;overflow:hidden;padding:0 12px;background-image:repeating-linear-gradient(90deg,rgba(214,177,106,.55) 0 2px,transparent 2px calc(50% - 12px)),repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 1px,transparent 1px calc((100% - 24px)/8));background-position:12px 0;background-origin:content-box;background-clip:content-box}
 .fxtl>span{position:absolute;inset:0 12px}
 .fxtl b{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#D6B16A}
+
+/* rekordbox maqueta */
+.rbxw{position:relative;width:100%;overflow-x:auto;overflow-y:hidden;margin-top:10px;border-radius:12px;background:#000;-webkit-overflow-scrolling:touch}
+.rbx{position:absolute;left:0;top:0;width:1000px;height:600px;transform-origin:0 0;background:#0a0a0a;color:#e8e8e8;font:12px Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+.rbx *{box-sizing:border-box}.rbx [hidden]{display:none!important}
+.rx-top{position:absolute;left:0;top:0;right:0;height:34px;background:#000;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid #1b1b1b}
+.rx-mode{all:unset;font-weight:700;font-size:12px;color:#fff;padding:4px 6px;margin-right:10px;cursor:default}
+.rx-ic{display:grid;place-items:center;width:24px;height:22px;color:#cfcfcf;font-size:12px;font-weight:700;border-radius:3px}
+.rx-mixic.on{background:#2f6df6;color:#fff}
+.rx-link{margin-left:12px;font-weight:700;color:#ddd}
+.rx-gear{margin-left:auto;font-size:18px;color:#ddd;padding:0 8px}
+.rx-modemenu{position:absolute;left:8px;top:32px;width:150px;background:#151515;border:1px solid #3a3a3a;z-index:6;padding:4px 0}
+.rx-modemenu div{padding:6px 10px 6px 24px;font-size:12px;position:relative}.rx-modemenu .off{color:#666}
+.rx-modemenu .chk::before{content:'✓';position:absolute;left:8px}
+.rx-exp{position:absolute;left:0;right:0;top:34px;height:262px;display:grid;place-items:center;text-align:center;padding:0 120px;color:#777;font-size:15px;background:#070707}
+.rx-perf{position:absolute;left:0;right:0;top:34px;height:262px}
+.rx-waves{height:86px;display:flex;flex-direction:column;gap:2px;background:#000;padding:2px 0}
+.rx-waves canvas{width:1000px;height:40px;display:block}
+.rx-decks{display:flex;height:176px;gap:4px;padding-top:4px}
+.rx-deck{flex:1;background:#141414;border:1px solid #222;padding:6px 8px;min-width:0}
+.rx-dh{display:flex;align-items:center;gap:6px}.rx-dh .grow{flex:1;min-width:0}
+.rx-dn{font-size:11px;color:#bbb;align-self:flex-start}
+.rx-disc{width:26px;height:26px;border-radius:50%;background:radial-gradient(#111 30%,#2a2a2a 32%,#1a1a1a 70%);flex:none}
+.rx-tt{font-size:15px;font-weight:700;color:#3a3a3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rx-tt.ld{color:#fff}
+.rx-meta{font-size:11px;color:#9a9a9a;min-height:14px}
+.rx-sb{font-size:9px;font-weight:700;border:1px solid #333;padding:2px 5px;text-align:center;line-height:1.2;color:#ddd}.rx-sb i{font-style:normal;display:block;border-top:1px solid #444;margin-top:2px}
+.rx-db{display:flex;gap:10px;margin-top:8px;align-items:center}
+.rx-pads{display:grid;grid-template-columns:repeat(2,1fr);gap:3px;flex:1.2}.rx-pads span{background:#1c1c1c;color:#555;font-size:10px;padding:3px 6px}
+.rx-cp{display:flex;flex-direction:column;gap:8px}.rx-cp span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:8px;font-weight:700}
+.rx-cue{border:2px solid #8a6a1a;color:#8a6a1a}.rx-play{border:2px solid #1d6b3e;color:#3aa86a}
+.rx-jog{width:96px;height:96px;border-radius:50%;border:5px solid #1e2a4a;display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 3px #111}.rx-jog b{color:#3b5998;font-size:15px}
+.rx-mix{width:0;overflow:hidden;transition:width .4s;background:#121212;border:1px solid #222;flex:none}.rx-mix.on{width:118px}
+.rx-mixin{display:flex;gap:6px;padding:6px;width:118px}.rx-mc{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px}
+.rx-mc i{font-style:normal;font-size:8px;font-weight:700;color:#aaa}.rx-mc span{width:20px;height:20px;border-radius:50%;border:2px solid #555;background:#1b1b1b;position:relative}
+.rx-mc span::after{content:'';position:absolute;left:8px;top:1px;width:2px;height:7px;background:#ddd}
+.rx-mc em{width:4px;height:30px;background:#333;margin-top:4px;position:relative}.rx-mc em::after{content:'';position:absolute;left:-6px;top:4px;width:16px;height:6px;background:#bbb}
+.rx-mix.hl,.rx-mix.on.pulse{box-shadow:0 0 0 2px #D6B16A}
+.rx-br{position:absolute;left:0;right:0;top:300px;bottom:0;display:flex;background:#0f0f0f;border-top:1px solid #222}
+.rx-side{width:26px;background:#0a0a0a;display:flex;flex-direction:column;gap:8px;padding:8px 5px}.rx-side i{height:16px;border:1px solid #444;border-radius:2px}.rx-side i.on{background:#2f6df6;border-color:#2f6df6}
+.rx-tree{width:280px;padding:8px 6px;border-right:1px solid #222}
+.rx-ti{padding:4px 6px;font-size:14px;font-weight:700;display:flex;justify-content:space-between;white-space:nowrap}.rx-ti em{font-style:normal;color:#aaa}
+.rx-sub{padding-left:24px;font-size:13px}.rx-ti.sel{background:#22324f}.rx-ti.hov{background:#2f6df6;color:#fff}
+.rx-list{flex:1;min-width:0}.rx-lh{padding:7px 10px;font-weight:700;font-size:15px;border-bottom:1px solid #222}
+.rx-cols,.rx-row{display:grid;grid-template-columns:40px 1.6fr 1.2fr 80px 60px;padding:5px 10px;gap:8px}
+.rx-cols{color:#bbb;font-weight:700;border-bottom:1px solid #222}.rx-row{font-size:14px;font-weight:600;border-bottom:1px solid #191919}.rx-row:nth-child(odd){background:#141414}
+.rx-empty{padding:20px 10px;color:#555}
+.rx-finder{position:absolute;left:600px;top:318px;width:360px;background:#f4f4f4;color:#111;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:5;padding-bottom:6px;overflow:hidden}
+.rx-fbar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#e8e8e8}.rx-fbar i{width:10px;height:10px;border-radius:50%;background:#ff5f57}.rx-fbar i:nth-child(2){background:#febc2e}.rx-fbar i:nth-child(3){background:#28c840}.rx-fbar b{margin-left:10px}
+.rx-file{padding:6px 14px;font-size:13px}.rx-file.sel{background:#2f6df6;color:#fff}
+.rx-prefs{position:absolute;left:150px;top:60px;width:700px;height:440px;background:#161616;border-radius:10px;box-shadow:0 24px 60px rgba(0,0,0,.7);z-index:7;overflow:hidden;border:1px solid #333}
+.rx-pt{height:28px;background:#e9e9e9;color:#222;font-weight:700;text-align:center;line-height:28px;position:relative}
+.rx-pclose{position:absolute;left:10px;top:8px;width:12px;height:12px;border-radius:50%;background:#ff5f57}
+.rx-pb{display:flex;height:412px}.rx-pside{width:170px;padding:10px 6px;background:#111}.rx-pside div{padding:7px 12px;font-size:13px;color:#ccc}.rx-pside div.on{background:#2f6df6;color:#fff}
+.rx-pc{flex:1;padding:6px 20px}.rx-pc h5{font-size:16px;margin:16px 0 10px}
+.rx-tabs{display:flex;gap:2px}.rx-tabs span{padding:4px 8px;font-size:12px;color:#ccc;background:#1e1e1e}.rx-tabs span.on{background:#2f6df6;color:#fff}
+.rx-dd{display:flex;justify-content:space-between;width:340px;padding:6px 10px;background:#000;border:1px solid #333;font-weight:700}
+.rx-ddl{width:340px;background:#1b1b1b;border:1px solid #444;margin-top:2px}.rx-ddl i{display:block;font-style:normal;padding:6px 12px;font-size:13px;color:#ddd}.rx-ddl div{padding:5px 12px 5px 26px;position:relative}
+.rx-ddl .chk{color:#5b8cff}.rx-ddl .chk::before{content:'✓';position:absolute;left:10px}.rx-ddl .hov{background:#2f6df6;color:#fff}
+.rx-note{color:#999;font-size:12px;margin-top:14px}
+.rx-rad{display:flex;align-items:center;gap:8px;padding:5px 20px;font-size:14px}.rx-rad i{width:14px;height:14px;border-radius:50%;background:#777}.rx-rad.on i{background:#fff;box-shadow:inset 0 0 0 4px #2f6df6}
+.rx-ctx{position:absolute;z-index:8;width:210px;background:#1d1d1d;border:1px solid #444;box-shadow:0 10px 30px rgba(0,0,0,.6);padding:4px 0}
+.rx-ctx>div{padding:6px 12px;font-size:13px;display:flex;justify-content:space-between}.rx-ctx .hov{background:#2f6df6;color:#fff}
+.rx-ctxsub{position:absolute;left:208px;width:150px;background:#1d1d1d;border:1px solid #444;padding:4px 0}.rx-ctxsub div{padding:6px 12px;font-size:13px}
+.rx-usb{position:absolute;left:-2px;top:566px;width:54px;height:22px;background:#c9c9c9;color:#222;font-weight:800;font-size:10px;display:grid;place-items:center;border-radius:0 4px 4px 0;z-index:4;animation:rxusb .6s ease-out}
+@keyframes rxusb{from{transform:translateX(-60px)}}
+.rx-ghost{position:absolute;left:0;top:0;z-index:9;background:rgba(47,109,246,.9);color:#fff;font-weight:700;font-size:12px;padding:4px 10px;border-radius:6px;pointer-events:none}
+.rx-toast{position:absolute;left:50%;top:250px;transform:translateX(-50%);z-index:9;background:#1d1d1d;border:1px solid #D6B16A;color:#fff;font-weight:700;padding:12px 18px;border-radius:10px;font-size:14px;min-width:260px;text-align:center}
+.rx-prog{display:block;height:6px;background:#333;border-radius:3px;margin-top:8px;overflow:hidden}.rx-prog i{display:block;height:100%;background:#D6B16A}
+.rx-cur{position:absolute;left:0;top:0;z-index:10;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.rx-ripple{position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;border:3px solid #D6B16A;z-index:10;opacity:0;pointer-events:none}.rx-ripple.r{border-color:#5b8cff}
+.rx-marks{position:absolute;inset:0;z-index:11;pointer-events:none}
+.rx-mk{position:absolute;width:26px;height:26px;border-radius:50%;border:2px solid #1a1408;background:#D6B16A;color:#1a1408;font:900 13px Archivo,sans-serif;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 4px rgba(214,177,106,.3);animation:rxpulse 1.6s infinite}
+.rx-mk.seen{background:#34d399;animation:none;box-shadow:none}
+@keyframes rxpulse{50%{box-shadow:0 0 0 9px rgba(214,177,106,0)}}
+.rbxsteps{margin-top:12px}.rbxsteps li{cursor:pointer}.rbxsteps li.on{outline:2px solid var(--gold)}.rbxsteps li.ok{opacity:.65}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
 const TOPICS=[
+ {id:'rekordbox',m:'Módulo 1',t:'Rekordbox',d:'Las partes y cómo prepararlo para mezclar',live:true},
  {id:'ritmo',m:'Módulo 1',t:'Ritmo, BPM y compás',d:'El pulso que se repite y su velocidad',live:true},
  {id:'onda',m:'Módulo 1',t:'Leer la onda',d:'Azules bajos, naranjas medios, blancos altos',live:true},
  {id:'loops',m:'Módulo 1',t:'Loops',d:'IN, OUT, X2 y 1/2',live:true},
@@ -1107,7 +1183,8 @@ function initCueDemo(){
 function open(id){
   stopAll();current=id;drawCrate();const t=TOPICS.find(x=>x.id===id),L=$('#lesson');L.hidden=false;
   const sum=`<div class="card sum"><h3>Resumen</h3>${SUM[id]||''}</div>`;
-  if(id==='ritmo'){L.innerHTML=ritmo();bindRitmo()}
+  if(id==='rekordbox'){L.innerHTML=rekordbox()}
+  else if(id==='ritmo'){L.innerHTML=ritmo();bindRitmo()}
   else if(id==='eq'){L.innerHTML=eq();bindEq()}
   else if(id==='onda'){L.innerHTML=onda();bindOnda()}
   else if(id==='loops'){L.innerHTML=loops();bindLoops()}
@@ -1116,14 +1193,204 @@ function open(id){
   else if(id==='fx'){L.innerHTML=fx();bindFx()}
   else{L.innerHTML=`<div class="lh"><h2>${t.t}</h2><p>${t.d}.</p></div><div class="stage"><div class="prac">Práctica interactiva</div><div class="card"><p style="margin:0">La práctica con sonido para esta temática viene pronto. Mientras tanto, lee el resumen y haz el repaso.</p></div>${quiz(id,QX[id])}</div>`;bindQuiz(id,QX[id])}
   const stg=L.querySelector('.stage');stg.insertAdjacentHTML('afterbegin',sum);
+  if(id==='rekordbox'){stg.querySelector('.sum .sg').insertAdjacentHTML('beforeend',rbxDemoHTML());initRbxDemo(stg.querySelector('.sum .wide'));bindRekordbox()}
   if(id==='loops'){const tip=stg.querySelector('.sum .tip');tip.insertAdjacentHTML('afterend',loopDemoHTML());initLoopDemo()}
   if(id==='cue'){const tip=stg.querySelector('.sum .tip');tip.insertAdjacentHTML('afterend',cueDemoHTML());initCueDemo()}
   const firstPrac=stg.children[1];if(firstPrac&&!firstPrac.classList.contains('prac'))firstPrac.insertAdjacentHTML('beforebegin','<div class="prac">Práctica interactiva</div>');
   L.scrollIntoView({behavior:'smooth',block:'start'});
   if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
 }
+/* ---------- REKORDBOX: maqueta, animación de pasos y partes ---------- */
+const RBS=[{t:'Song 1',a:'Caro Durán',bpm:'125.00',k:'F#m',ka:'11A',s:'A'},{t:'Song 2',a:'Cindy',bpm:'125.00',k:'F#m',ka:'11A',s:'C'},{t:'Techno Hipnótico',a:'On the Wave',bpm:'128.00',k:'Am',ka:'8A',s:'A'}];
+function rbxMock(){return `<div class="rbxw"><div class="rbx">
+  <div class="rx-top"><button class="rx-mode" data-k="mode"><span data-k="modetxt">EXPORT</span> ▾</button>
+    <span class="rx-ic">≡</span><span class="rx-ic">FX</span><span class="rx-ic">⇄</span><span class="rx-ic">▥</span><span class="rx-ic">▦</span>
+    <span class="rx-ic rx-mixic" data-k="mixic" title="Mixer"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4v16M12 4v16M18 4v16"/><rect x="3.5" y="13" width="5" height="3" fill="currentColor"/><rect x="9.5" y="7" width="5" height="3" fill="currentColor"/><rect x="15.5" y="11" width="5" height="3" fill="currentColor"/></svg></span>
+    <span class="rx-ic">◉</span><span class="rx-link">LINK</span>
+    <span class="rx-gear" data-k="gear">⚙</span></div>
+  <div class="rx-modemenu" data-k="modemenu" hidden><div data-k="m-export">EXPORT</div><div data-k="m-perf">PERFORMANCE</div><div class="off">LIGHTING</div><div>EDIT</div></div>
+  <div class="rx-exp" data-k="exp">Modo EXPORT: aquí solo organizas tu música. Para mezclar con tu controladora necesitas el modo PERFORMANCE.</div>
+  <div class="rx-perf" data-k="perf" hidden>
+    <div class="rx-waves"><canvas data-k="w1"></canvas><canvas data-k="w2"></canvas></div>
+    <div class="rx-decks">${[1,2].map(n=>`<div class="rx-deck" data-k="deck${n}"><div class="rx-dh"><b class="rx-dn">${n}</b><span class="rx-disc"></span><div class="grow"><div class="rx-tt" data-k="tt${n}">Not Loaded.</div><div class="rx-meta" data-k="mt${n}"></div></div>
+        <span class="rx-sb">KEY SYNC</span><span class="rx-sb">BEAT SYNC<br><i>MASTER</i></span></div>
+        <div class="rx-db"><div class="rx-pads">${'ABCDEFGH'.split('').map(l=>`<span>${l}</span>`).join('')}</div>
+          <div class="rx-cp"><span class="rx-cue">CUE</span><span class="rx-play">▶</span></div><div class="rx-jog"><b>00.00</b></div></div></div>`).join('<div class="rx-mix" data-k="mix"><div class="rx-mixin">'+[1,2].map(()=>`<div class="rx-mc"><i>TRIM</i><span></span><i>HIGH</i><span></span><i>MID</i><span></span><i>LOW</i><span></span><em></em></div>`).join('')+'</div></div>')}</div>
+  </div>
+  <div class="rx-br">
+    <div class="rx-side"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+    <div class="rx-tree" data-k="tree"></div>
+    <div class="rx-list"><div class="rx-lh" data-k="lh">Collection</div>
+      <div class="rx-cols"><span>#</span><span>Track Title</span><span>Artist</span><span>BPM</span><span>Key</span></div><div data-k="rows"></div></div>
+  </div>
+  <div class="rx-finder" data-k="finder" hidden><div class="rx-fbar"><i></i><i></i><i></i><b>MUSIC</b></div>
+    ${RBS.map((s,i)=>`<div class="rx-file" data-k="f${i}">🎵 ${s.t}.mp3</div>`).join('')}<div class="rx-file">📁 Sets viejos</div></div>
+  <div class="rx-prefs" data-k="prefs" hidden><div class="rx-pt"><span class="rx-pclose" data-k="pclose"></span>Preferences</div>
+    <div class="rx-pb"><div class="rx-pside">${['PLAN','CLOUD','View','Audio','Analysis','Controller','Keyboard','Advanced','DVS','Extensions'].map(x=>`<div data-k="ps-${x}">${x}</div>`).join('')}</div>
+      <div class="rx-pc" data-k="pc"></div></div></div>
+  <div class="rx-ctx" data-k="ctx" hidden></div>
+  <div class="rx-usb" data-k="usbstick" hidden>USB</div>
+  <div class="rx-ghost" data-k="ghost" hidden></div>
+  <div class="rx-toast" data-k="toast" hidden></div>
+  <div class="rx-marks" data-k="marks"></div>
+  <svg class="rx-cur" data-k="cur" viewBox="0 0 24 24" width="26" height="26"><path d="M4 2l15 11-7 1.2L15.5 22l-3 1.3-3.4-7.8L4 20z" fill="#fff" stroke="#000" stroke-width="1.3"/></svg>
+  <span class="rx-ripple" data-k="rip"></span>
+</div></div>`}
+function rbxState(){return{mode:'EXPORT',menu:false,mixer:false,pls:[],ctx:null,finder:false,fsel:[],drag:null,sel:null,d1:null,d2:null,prefs:null,dev:'MacBook Air Speakers',wf:'BLUE',key:'Classic',usb:false,usbPl:false,exp:0,toast:'',hi:null}}
+function rbxRender(R,S){
+  const q=k=>R.querySelector(`[data-k="${k}"]`);
+  q('modetxt').textContent=S.mode;q('modemenu').hidden=!S.menu;
+  q('modemenu').querySelectorAll('div').forEach(d=>d.classList.toggle('chk',d.textContent===S.mode));
+  const perf=S.mode==='PERFORMANCE';q('perf').hidden=!perf;q('exp').hidden=perf;
+  q('mix').classList.toggle('on',S.mixer);q('mixic').classList.toggle('on',S.mixer);
+  // árbol
+  let t=`<div class="rx-ti" data-k="t-all">♪ All Tracks <em>1090</em></div><div class="rx-ti rx-th" data-k="t-pl">▾ Playlists</div>`;
+  S.pls.forEach((p,i)=>t+=`<div class="rx-ti rx-sub${S.sel===i?' sel':''}${S.hi==='pl'+i?' hov':''}" data-k="pl${i}">▤ ${p.name}<em>${p.n||''}</em></div>`);
+  if(S.usb){t+=`<div class="rx-ti rx-th" style="margin-top:8px">▾ Devices</div><div class="rx-ti rx-sub" data-k="t-usb">🔌 USB (CARO)</div>`;
+    if(S.usbPl)t+=`<div class="rx-ti rx-sub" style="padding-left:40px">▤ ${S.pls[0].name}<em>${S.pls[0].n}</em></div>`}
+  q('tree').innerHTML=t;
+  // lista
+  const pl=S.sel!==null?S.pls[S.sel]:null;
+  q('lh').textContent=pl?`${pl.name} (${pl.n||0} Tracks)`:'Collection (1090 Tracks)';
+  const rows=pl?RBS.slice(0,pl.n||0):[];
+  q('rows').innerHTML=rows.map((s,i)=>`<div class="rx-row" data-k="r${i}"><span>${i+1}</span><span>${s.t}</span><span>${s.a}</span><span>${s.bpm}</span><span>${S.key==='Classic'?s.k:s.ka}</span></div>`).join('')||(pl?'<div class="rx-empty">Arrastra canciones aquí</div>':'<div class="rx-empty">…</div>');
+  // decks
+  [1,2].forEach(n=>{const s=S['d'+n];q('tt'+n).textContent=s?s.t:'Not Loaded.';q('tt'+n).classList.toggle('ld',!!s);
+    q('mt'+n).textContent=s?`${s.a} · ${s.bpm} BPM · ${S.key==='Classic'?s.k:s.ka}`:'';rbxWave(q('w'+n),s,S.wf)});
+  q('finder').hidden=!S.finder;R.querySelectorAll('.rx-file').forEach((f,i)=>f.classList.toggle('sel',S.fsel.includes(i)));
+  // menú contextual
+  const c=q('ctx');c.hidden=!S.ctx;if(S.ctx){c.style.left=S.ctx.x+'px';c.style.top=S.ctx.y+'px';
+    c.innerHTML=S.ctx.items.map((it,i)=>`<div data-k="cx${i}" class="${S.ctx.hi===i?'hov':''}${it.off?' off':''}">${it.t}${it.sub?' <b>▸</b>':''}</div>`).join('')+
+      (S.ctx.sub?`<div class="rx-ctxsub" style="top:${S.ctx.subY||0}px">${S.ctx.sub.map((x,i)=>`<div data-k="cs${i}" class="${S.ctx.shi===i?'hov':''}">${x}</div>`).join('')}</div>`:'')}
+  // preferencias
+  const P=q('prefs');P.hidden=!S.prefs;if(S.prefs){R.querySelectorAll('.rx-pside div').forEach(d=>d.classList.toggle('on',d.textContent===S.prefs.pane));
+    let h='';if(S.prefs.pane==='Audio'){h=`<div class="rx-tabs"><span class="on">Configuration</span><span>Input/Output</span></div><h5>Audio</h5>
+        <div class="rx-dd" data-k="dd">${S.dev} <b>▾</b></div>${S.prefs.dd?`<div class="rx-ddl"><i>CoreAudio</i><div class="${S.dev==='MacBook Air Speakers'?'chk':''}">MacBook Air Speakers</div><div data-k="dd-ctrl" class="${S.prefs.ddhi?'hov':''}">Tu controladora (DJ controller)</div><div>Pro Tools Aggregate I/O</div></div>`:''}
+        <p class="rx-note">Elige tu controladora para que el sonido salga por ella y por tus audífonos.</p>`}
+    else if(S.prefs.pane==='View'){const tb=S.prefs.tab;h=`<div class="rx-tabs"><span data-k="tab-dt" class="${tb==='Display Type'?'on':''}">Display Type</span><span>Layout</span><span data-k="tab-co" class="${tb==='Color'?'on':''}">Color</span></div>`+
+        (tb==='Color'?`<h5>Waveform color</h5>${['BLUE','RGB','3Band'].map(x=>`<div class="rx-rad${S.wf===x?' on':''}" data-k="wf-${x}"><i></i>${x}</div>`).join('')}`
+         :`<h5>Key display format</h5>${['Classic','Alphanumeric'].map(x=>`<div class="rx-rad${S.key===x?' on':''}" data-k="key-${x}"><i></i>${x}</div>`).join('')}`)}
+    else h='<p class="rx-note">…</p>';
+    q('pc').innerHTML=h}
+  q('usbstick').hidden=!S.usb;
+  const g=q('ghost');g.hidden=!S.drag;if(S.drag)g.textContent=S.drag;
+  const ts=q('toast');ts.hidden=!S.toast;if(S.toast)ts.innerHTML=S.toast+(S.exp>0&&S.exp<1?`<span class="rx-prog"><i style="width:${S.exp*100}%"></i></span>`:'');
+}
+function rbxWave(cv,s,mode){const W=1000,H=40,dpr=2;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  if(!s)return;const E=energy(SONGS[s.s]),n=Math.min(E.length,640),st=s.s==='A'?8*16:28*16;
+  for(let x=0;x<W;x++){const e=E[(st+Math.floor(x/W*n))%E.length],m=H/2;
+    if(mode==='3Band'){const lo=e[0]*m*.95,mi=e[1]*m*.75,hi=e[2]*m*.5;g.fillStyle='#2f6df6';g.fillRect(x,m-lo,1,lo*2);g.fillStyle='#f59e0b';g.fillRect(x,m-mi,1,mi*2);g.fillStyle='#f5f5f4';g.fillRect(x,m-hi,1,hi*2)}
+    else{const v=Math.max(e[0],e[1],e[2])*m*.95;g.fillStyle='#1d4ed8';g.fillRect(x,m-v,1,v*2);g.fillStyle='#93c5fd';g.fillRect(x,m-v*.45,1,v*.9)}}
+  g.fillStyle='#e11d48';g.fillRect(W/2,0,1.5,H)}
+function rbxFit(R){const w=R.closest('.rbxw'),s=Math.max(w.clientWidth/1000,.62);R.style.transform=`scale(${s})`;w.style.height=600*s+'px';R._s=s;return s}
+function rbxPos(R,k,how){const el=R.querySelector(`[data-k="${k}"]`);if(!el)return null;const a=el.getBoundingClientRect(),b=R.getBoundingClientRect(),s=R._s||1;
+  if(how==='l')return [(a.left-b.left)/s-16,(a.top-b.top+a.height/2)/s];if(how==='r')return [(a.right-b.left)/s+16,(a.top-b.top+a.height/2)/s];if(how==='c')return [(a.left-b.left+a.width/2)/s,(a.top-b.top+a.height/2)/s];
+  return [(a.left-b.left+Math.min(a.width,160)/2)/s,(a.top-b.top+a.height/2)/s]}
+/* guion: [segundo, paso, objetivo del cursor, clic, texto, acción] */
+const RBX=[
+ [0,1,null,0,'Abres Rekordbox y arranca en modo EXPORT: ahí solo organizas tu música.',null],
+ [2.2,1,'mode',1,'1 · Arriba a la izquierda, abre el selector de modo.',S=>{S.menu=true}],
+ [3.8,1,'m-perf',1,'Elige PERFORMANCE: aparecen los decks para mezclar.',S=>{S.menu=false;S.mode='PERFORMANCE'}],
+ [6.4,2,'mixic',1,'2 · Activa el ícono del MIXER en la barra de arriba.',S=>{S.mixer=true}],
+ [8,2,null,0,'Aparece el mixer con TRIM y el EQ de cada canal: HIGH, MID y LOW.',S=>{S.hi='mix'}],
+ [10.6,3,'t-pl',2,'3 · Clic derecho en Playlists.',S=>{S.hi=null;const p=rbxPosCache.pl;S.ctx={x:p[0]+10,y:p[1]+4,items:[{t:'Create Playlist'},{t:'Create Folder'},{t:'Create Intelligent Playlist'},{t:'Import Playlist',sub:1}]}}],
+ [12,3,'cx0',1,'Create Playlist: le pones un nombre.',S=>{S.ctx=null;S.pls=[{name:'Mi primera playlist',n:0}];S.sel=0}],
+ [13.6,3,null,0,'Abre la carpeta de tu música en el computador.',S=>{S.finder=true}],
+ [15,3,'f0',1,'Selecciona las canciones…',S=>{S.fsel=[0]}],
+ [16,3,'f2',1,'',S=>{S.fsel=[0,1,2]}],
+ [17,3,'f1',0,'…y arrástralas a tu playlist.',S=>{S.drag='3 canciones'}],
+ [18.6,3,'pl0',0,'',S=>{S.hi='pl0'}],
+ [19.2,3,null,0,'¡Listo! Ya están en tu playlist.',S=>{S.drag=null;S.hi=null;S.pls[0].n=3;S.finder=false;S.fsel=[]}],
+ [21.4,4,'r0',0,'4 · Para cargar, arrastra una canción de la lista al deck.',S=>{S.drag='Song 1'}],
+ [23,4,'deck1',0,'',S=>{S.drag=null;S.d1=RBS[0]}],
+ [23.3,4,'r1',0,'Haz lo mismo para el deck 2.',S=>{S.drag='Song 2'}],
+ [24.8,4,'deck2',0,'Ya tienes las dos canciones listas para mezclar.',S=>{S.drag=null;S.d2=RBS[1]}],
+ [27,5,'gear',1,'5 · Abre la configuración con el engranaje.',S=>{S.prefs={pane:'View',tab:'Color'}}],
+ [28.6,5,'ps-Audio',1,'Entra a Audio.',S=>{S.prefs.pane='Audio'}],
+ [30,5,'dd',1,'En Audio verás los parlantes del computador. Ábrelo…',S=>{S.prefs.dd=true}],
+ [31.6,5,'dd-ctrl',1,'…y elige tu controladora. Así suena por ella y por tus audífonos.',S=>{S.prefs.dd=false;S.dev='Tu controladora (DJ controller)'}],
+ [34,6,'ps-View',1,'6 · Ahora entra a View.',S=>{S.prefs.pane='View';S.prefs.tab='Color'}],
+ [35.4,6,'wf-3Band',1,'En Color, Waveform color: elige 3Band. La onda queda en azules, naranjas y blancos.',S=>{S.wf='3Band'}],
+ [37.6,6,'tab-dt',1,'En Display Type…',S=>{S.prefs.tab='Display Type'}],
+ [38.8,6,'key-Alphanumeric',1,'…Key display format: Alphanumeric. La tonalidad sale como en la rueda de Camelot (11A, 8A…).',S=>{S.key='Alphanumeric'}],
+ [41.4,6,'pclose',1,'Cierra Preferences y mira la diferencia.',S=>{S.prefs=null}],
+ [44,7,null,0,'7 · Conecta tu USB: aparece en Devices.',S=>{S.usb=true}],
+ [45.6,7,'pl0',2,'Clic derecho en tu playlist…',S=>{const p=rbxPosCache.pl0;S.ctx={x:p[0]+10,y:p[1]+4,items:[{t:'Rename'},{t:'Delete Playlist'},{t:'Export Playlist',sub:1},{t:'Analyze Tracks'}]}}],
+ [47,7,'cx2',0,'…Export Playlist…',S=>{S.ctx.hi=2;S.ctx.sub=['USB (CARO)'];S.ctx.subY=58}],
+ [48.2,7,'cs0',1,'…y eliges tu USB.',S=>{S.ctx=null;S.toast='Exportando a USB (CARO)…';S.exp=.01}],
+ [51.4,7,null,0,'¡Tu música quedó en la USB, lista para cualquier cabina!',S=>{S.exp=1;S.toast='✓ Exportado a USB (CARO)';S.usbPl=true}],
+ [54.5,0,null,0,'Fin. Toca ↺ para verlo otra vez, o elige un paso.',S=>{S.toast=''}]];
+const RBX_END=56;let rbxPosCache={};
+function rbxDemoHTML(){return `<div class="wide hw"><h4 style="margin:0">Paso a paso, así se ve</h4>
+  ${rbxMock()}
+  <div class="hwcap"><b data-k="rstep">1</b><span data-k="rtxt"></span></div>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-k="rprev">◀ Paso</button><button class="btn" data-k="rpp">❚❚ Pausa</button><button class="btn" data-k="rnext">Paso ▶</button><button class="btn" data-k="rre">↺ Desde el inicio</button></div>
+  <ol class="hwlist rbxsteps">${['Modo PERFORMANCE','Ícono del MIXER para ver el EQ','Tu música a una playlist','Cargar las canciones a los decks','Audio: elige tu controladora','View: 3Band y Alphanumeric','Pasar tu playlist a la USB'].map((x,i)=>`<li data-s="${i+1}"><span>${x}</span></li>`).join('')}</ol></div>`}
+function initRbxDemo(host){
+  const R=host.querySelector('.rbx'),q=k=>host.querySelector(`[data-k="${k}"]`),my=gen;let t=0,last=performance.now(),S,k=-1,paused=false,cur=[500,300],from=[500,300],ripT=-9;
+  const fit=()=>rbxFit(R);fit();
+  const stepAt=s=>RBX.find(e=>e[1]===s)[0];
+  const seek=tt=>{S=rbxState();k=-1;t=tt;let j=-1;for(let i=0;i<RBX.length;i++)if(RBX[i][0]<=tt)j=i;
+    for(let i=0;i<=j;i++){if(i>0)cacheFor(i);RBX[i][5]&&RBX[i][5](S);rbxRender(R,S)}k=j;rbxRender(R,S);const tg=lastTarget(j);if(tg)cur=tg.slice(),from=cur.slice()};
+  const cacheFor=i=>{rbxPosCache.pl=rbxPos(R,'t-pl')||rbxPosCache.pl;rbxPosCache.pl0=rbxPos(R,'pl0')||rbxPosCache.pl0};
+  const lastTarget=j=>{for(let i=j;i>=0;i--)if(RBX[i][2]){return rbxPos(R,RBX[i][2])}return null};
+  seek(0);
+  q('rre').onclick=()=>{seek(0);paused=false;q('rpp').textContent='❚❚ Pausa'};
+  q('rpp').onclick=()=>{paused=!paused;q('rpp').textContent=paused?'▶ Seguir':'❚❚ Pausa'};
+  const cs=()=>RBX[Math.max(k,0)][1]||7;
+  q('rnext').onclick=()=>{const s=cs();if(s<7)seek(stepAt(s+1)-.01)};
+  q('rprev').onclick=()=>{const s=cs(),st=stepAt(s);seek(t-st>1.5||s===1?Math.max(0,st-.01):stepAt(s-1)-.01)};
+  host.querySelectorAll('.rbxsteps li').forEach(li=>li.onclick=()=>{seek(Math.max(0,stepAt(+li.dataset.s)-.01));paused=false;q('rpp').textContent='❚❚ Pausa'});
+  window.addEventListener('resize',()=>{if(my===gen){fit();rbxRender(R,S)}});
+  const loop=()=>{if(my!==gen||!document.contains(R))return;const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
+    if(!paused){t+=dt;if(t>RBX_END)t=RBX_END}
+    while(k+1<RBX.length&&RBX[k+1][0]<=t){k++;cacheFor(k);const e=RBX[k];if(e[2]){const p=rbxPos(R,e[2]);if(p)cur=p}from=cur.slice();e[5]&&e[5](S);if(e[3])ripT=t;rbxRender(R,S)}
+    if(S.exp>0&&S.exp<1){S.exp=Math.min(.98,S.exp+dt/3);rbxRender(R,S)}
+    // movimiento del cursor hacia el próximo objetivo
+    const nx=RBX[k+1];let p=cur;if(nx&&nx[2]){const tg=rbxPos(R,nx[2]);if(tg){const a=Math.max(0,Math.min(1,1-(nx[0]-t)/.9)),e=a<.5?2*a*a:1-Math.pow(-2*a+2,2)/2;p=[cur[0]+(tg[0]-cur[0])*e,cur[1]+(tg[1]-cur[1])*e]}}
+    const c=q('cur');c.style.transform=`translate(${p[0]-4}px,${p[1]-3}px)`;
+    const g=q('ghost');if(!g.hidden)g.style.transform=`translate(${p[0]+14}px,${p[1]+12}px)`;
+    const rp=q('rip'),ra=(t-ripT)/.45;if(ra>=0&&ra<1){rp.style.opacity=1-ra;rp.style.transform=`translate(${p[0]-14}px,${p[1]-14}px) scale(${.4+ra})`;rp.classList.toggle('r',RBX[k][3]===2)}else rp.style.opacity=0;
+    // centrar el cursor si la maqueta es más ancha que la pantalla
+    const w=R.closest('.rbxw');if(w.scrollWidth>w.clientWidth+4){const x=p[0]*R._s-w.clientWidth/2;w.scrollLeft+=(x-w.scrollLeft)*.08}
+    const st=RBX[k][1];q('rstep').textContent=st||'↺';let tx='';for(let i=k;i>=0;i--)if(RBX[i][4]){tx=RBX[i][4];break}q('rtxt').textContent=tx;
+    host.querySelectorAll('.rbxsteps li').forEach(li=>{li.classList.toggle('on',+li.dataset.s===st);li.classList.toggle('ok',+li.dataset.s<st||st===0)});
+    requestAnimationFrame(loop)};
+  requestAnimationFrame(loop);
+}
+/* ---------- práctica: las partes de Rekordbox ---------- */
+const RBP=[['mode','Selector de modo','EXPORT para organizar tu música, PERFORMANCE para mezclar con tu controladora.'],
+ ['mixic','Íconos de paneles','Muestran u ocultan paneles: efectos (FX), sampler, grabación y el MIXER con el EQ.'],
+ ['gear','Preferences','El engranaje abre la configuración: Audio para elegir tu controladora y View para la onda y la tonalidad.'],
+ ['w1','Ondas grandes','La canción de cada deck en grande. Aquí lees la onda: azules bajos, naranjas medios, blancos altos.'],
+ ['tt1','Info del deck','Nombre, artista, BPM y tonalidad de la canción cargada. Arriba a la derecha: KEY SYNC, BEAT SYNC y MASTER.'],
+ ['mix','Mixer','TRIM y el EQ de cada canal: HIGH, MID y LOW, con su fader de volumen.'],
+ ['deck2','Pads, CUE, PLAY y jog','Los pads A–H guardan tus Hot Cues. CUE y PLAY funcionan igual que en tu controladora.'],
+ ['tree','Árbol de música','All Tracks, tus Playlists y, cuando conectas una USB, Devices.'],
+ ['rows','Lista de canciones','Las canciones de lo que elegiste en el árbol, con su BPM y su tonalidad. De aquí las arrastras a los decks.']];
+function rbxParts(){return `<div class="card"><h3>Práctica: reconoce las partes</h3><p>Toca cada número para ver qué es. Cuando las conozcas todas, haz el repaso.</p>
+  <div class="rbxparts">${rbxMock()}</div><div class="hwcap"><b data-k="pn">?</b><span data-k="pt">Toca un número en la pantalla.</span></div>
+  <p class="lbl" data-k="pc2" style="margin:6px 0 0">0 de ${RBP.length} partes vistas</p></div>`}
+function initRbxParts(host){
+  const R=host.querySelector('.rbx'),q=k=>host.querySelector(`[data-k="${k}"]`),seen=new Set(),my=gen;
+  const S=rbxState();Object.assign(S,{mode:'PERFORMANCE',mixer:true,pls:[{name:'Mi primera playlist',n:3}],sel:0,d1:RBS[0],d2:RBS[1],wf:'3Band',key:'Alphanumeric',usb:true,usbPl:true});
+  host.querySelector('[data-k="cur"]').style.display='none';
+  const draw=()=>{rbxFit(R);rbxRender(R,S);q('marks').innerHTML=RBP.map(([k],i)=>{const p=rbxPos(R,k,{mode:'r',mixic:'r',gear:'l'}[k]||'c');return p?`<button class="rx-mk${seen.has(i)?' seen':''}" data-i="${i}" style="left:${p[0]-13}px;top:${p[1]-13}px">${i+1}</button>`:''}).join('');
+    q('marks').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;seen.add(i);q('pn').textContent=i+1;q('pt').innerHTML=`<b style="display:inline;background:none;color:var(--gold);width:auto;height:auto;font:inherit">${RBP[i][1]}:</b> ${RBP[i][2]}`;
+      q('pc2').textContent=seen.size===RBP.length?'¡Las conoces todas! Ahora haz el repaso.':`${seen.size} de ${RBP.length} partes vistas`;draw()})};
+  requestAnimationFrame(draw);setTimeout(()=>{if(my===gen)draw()},600);window.addEventListener('resize',()=>{if(my===gen)draw()});
+}
+function rekordbox(){
+  return `<div class="lh"><h2>Rekordbox</h2><p>Es el programa donde organizas tu música y mezclas con tu controladora. Antes de tu primera mezcla hay que prepararlo: modo PERFORMANCE, el EQ a la vista, tu música en playlists, el audio por tu controladora y la onda en 3 bandas.</p></div>
+  <div class="stage">${rbxParts()}${quiz('rekordbox',QX.rekordbox)}</div>`;
+}
+function bindRekordbox(){initRbxParts(document.querySelector('.rbxparts').closest('.card'));bindQuiz('rekordbox',QX.rekordbox)}
+
 /* ---------- RESÚMENES (de la guía de clases) ---------- */
 const SUM={
+rekordbox:`<div class="sg"><div><h4>¿Qué es Rekordbox?</h4><p>Es el programa donde organizas tu música y mezclas con tu controladora. Tiene modos: en EXPORT organizas y preparas tu música; en PERFORMANCE mezclas.</p></div>
+<div><h4>Las partes más importantes</h4><ul class="kv"><li><b>Arriba</b> el selector de modo, los íconos de paneles y el engranaje de Preferences</li><li><b>Ondas grandes</b> las canciones de cada deck</li><li><b>Decks 1 y 2</b> con el mixer en el centro</li><li><b>Abajo</b> el árbol (tus playlists y tu USB) y la lista de canciones</li></ul></div>
+<div class="tip"><h4>Antes de tu primera mezcla</h4><ul class="kv"><li><b>1</b> Modo PERFORMANCE</li><li><b>2</b> Ícono del MIXER para ver el EQ</li><li><b>3</b> Tu música a una playlist</li><li><b>4</b> Cargar las canciones a los decks</li><li><b>5</b> Preferences → Audio: tu controladora</li><li><b>6</b> Preferences → View: 3Band y Alphanumeric</li><li><b>7</b> Clic derecho en la playlist → Export a tu USB</li></ul></div></div>`,
 ritmo:`<div class="sg"><div><h4>¿Qué es el ritmo?</h4><p>Es el patrón de sonidos que se repite en el tiempo. En la música electrónica el bombo (kick) suele marcar el tiempo 1 de cada compás. En la pantalla lo ves como picos de sonido alineados cada cierto tiempo.</p></div>
 <div><h4>¿Qué es el BPM?</h4><p>Beats Per Minute: pulsaciones por minuto. Es la velocidad de la canción; a más BPM, más rápida.</p>
 <ul class="kv"><li><b>60–90</b> lento · chill</li><li><b>90–120</b> medio · pop, house</li><li><b>120–140</b> rápido · house, techno</li><li><b>140+</b> muy rápido · techno, hardstyle</li></ul></div>
@@ -1155,6 +1422,9 @@ fx:`<div class="sg"><div><h4>¿Qué son los efectos?</h4><p>Los efectos (FX) mod
 <div><h4>Efectos de particiones rítmicas</h4><ul class="kv"><li><b>ECHO</b> repite el sonido varias veces</li><li><b>SPIRAL</b> como el Echo, pero cada repetición cambia de tono y se desvanece: sensación de caída, movimiento y espacio</li></ul></div>
 <div><h4>Particiones de tiempo</h4><p>Deciden cuándo se repite el eco.</p><ul class="kv"><li><b>1</b> un compás completo</li><li><b>3/4</b> tres tiempos</li><li><b>1/2</b> medio compás</li><li><b>1/4</b> un cuarto de tiempo</li><li><b>1/8</b> un octavo: eco corto y muy rápido, ideal para efectos creativos</li></ul></div></div>`};
 const QX={
+rekordbox:[{q:'¿En qué modo de Rekordbox mezclas con tu controladora?',o:['EXPORT','PERFORMANCE','EDIT'],a:1,w:'EXPORT es para organizar tu música; PERFORMANCE muestra los decks para mezclar.'},
+ {q:'¿Dónde pones la onda en 3 bandas y la tonalidad en formato alfanumérico?',o:['Preferences → Audio','Clic derecho en la canción','Preferences → View'],a:2,w:'En View: Color → Waveform color 3Band, y Display Type → Key display format Alphanumeric.'},
+ {q:'¿Cómo pasas una playlist a tu USB?',o:['Clic derecho en la playlist → Export Playlist → tu USB','La arrastras al deck 1','Preferences → Audio → USB'],a:0,w:'Conecta la USB, aparece en Devices, y con clic derecho exportas la playlist.'}],
 onda:[{q:'En la onda de Rekordbox, el color azul muestra…',o:['Los agudos','Los graves: kick y bajo','Las voces'],a:1,w:'Azul = bajos, naranja = medios, blanco = altos.'},
  {q:'Las voces y los synths aparecen en…',o:['Naranja (medios)','Azul (bajos)','Blanco (altos)'],a:0,w:'Los medios son el cuerpo de la canción: voces y synths.'},
  {q:'Si el azul desaparece de la onda, probablemente…',o:['La canción terminó','Viene un break sin bombo ni bajo','Subió el volumen'],a:1,w:'Sin azul no hay graves: es una parte sin kick, como un break.'}],
