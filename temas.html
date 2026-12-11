@@ -267,6 +267,8 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .camdk .cwheel{max-width:340px}
 .camsongs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.csong{border:1px solid var(--line);background:var(--p1);color:var(--ink);border-radius:99px;padding:6px 12px;font:600 13px Inter,sans-serif;cursor:pointer}
 .csong span{color:var(--gold);font-weight:800;margin-left:4px}.csong.on{border-color:var(--gold);background:rgba(214,177,106,.18)}
+.alert.boost{background:rgba(214,177,106,.16);color:#f3d79a}
+.cseg.boost path{filter:brightness(1.05);stroke:#D6B16A;stroke-width:2;stroke-dasharray:6 4}.cseg.pick.boost path{stroke-dasharray:none;stroke-width:5}
 .camres{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}.camres .alert{flex:1;min-width:240px}
 .camgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center}
 @media(max-width:760px){.camgrid{grid-template-columns:1fr}}
@@ -954,7 +956,7 @@ const camRoot=k=>(k.l==='A'?CAM_A:CAM_B)[k.n];
 const camName=k=>`${NOTE[camRoot(k)]} ${k.l==='A'?'menor':'mayor'}`;
 const camEs=k=>`${NOTE_ES[camRoot(k)]} ${k.l==='A'?'menor':'mayor'}`;
 const camStr=k=>k.n+k.l;
-function camRel(a,b){if(a.n===b.n&&a.l===b.l)return 'same';if(a.n===b.n)return 'ok';const d=(b.n-a.n+12)%12;if(a.l===b.l&&(d===1||d===11))return 'ok';return 'no'}
+function camRel(a,b){if(a.n===b.n&&a.l===b.l)return 'same';if(a.n===b.n)return 'ok';const d=(b.n-a.n+12)%12;if(a.l===b.l&&(d===1||d===11))return 'ok';if(a.l===b.l&&d===2)return 'boost';return 'no'}
 const CAM_HUE=n=>((n-1)*30+150)%360;
 function camWheel(w='c'){const cx=200,cy=200,arc=(r0,r1,a0,a1)=>{const p=(r,a)=>[cx+r*Math.sin(a),cy-r*Math.cos(a)];const [x1,y1]=p(r1,a0),[x2,y2]=p(r1,a1),[x3,y3]=p(r0,a1),[x4,y4]=p(r0,a0);
     return `M${x1} ${y1}A${r1} ${r1} 0 0 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 0 0 ${x4} ${y4}Z`};let s='';
@@ -986,14 +988,14 @@ function bindCamelot(){
   let K={1:null,2:null},my=gen;const out=ac().createGain();out.gain.value=.9;out.connect(ac().destination);decks.push({kill(){try{out.disconnect()}catch(e){}}});
   const play=(keys)=>{const c=ac(),t=c.currentTime+.05;keys.forEach(k=>chordPad(out,t,camRoot(k),k.l==='A',2.6,keys.length>1?.05:.07))};
   const paint=()=>{[1,2].forEach(d=>{const me=K[d],ot=K[3-d];
-      document.querySelectorAll(`.cseg[data-w="${d}"]`).forEach(g=>{const k={n:+g.dataset.k.slice(0,-1),l:g.dataset.k.slice(-1)},r=ot?camRel(ot,k):null;
-        g.classList.toggle('pick',!!me&&camStr(me)===camStr(k));g.classList.toggle('ok',r==='ok'||r==='same');g.classList.toggle('dim',r==='no'&&!(me&&camStr(me)===camStr(k)))});
+      document.querySelectorAll(`.cseg[data-w="${d}"]`).forEach(g=>{const k={n:+g.dataset.k.slice(0,-1),l:g.dataset.k.slice(-1)},r=ot?(d===2?camRel(ot,k):camRel(k,ot)):null;
+        g.classList.toggle('pick',!!me&&camStr(me)===camStr(k));g.classList.toggle('ok',r==='ok'||r==='same');g.classList.toggle('boost',r==='boost');g.classList.toggle('dim',r==='no'&&!(me&&camStr(me)===camStr(k)))});
       $('#cmid1'+d).textContent=me?camStr(me):'—';$('#cmid2'+d).textContent=me?camEs(me):'elige un tono';$('#ck'+d).textContent=me?`${camStr(me)} · ${camEs(me)}`:'—';$('#cpl'+d).disabled=!me;
       document.querySelectorAll(`.csong[data-d="${d}"]`).forEach(b=>b.classList.toggle('on',b.dataset.on==='1'))});
     const a=$('#crel');$('#cboth').disabled=!(K[1]&&K[2]);
     if(!(K[1]&&K[2])){a.className='alert';a.textContent=K[1]||K[2]?'Ahora elige un tono en la otra rueda. Las que se iluminan mezclan bien.':'Elige un tono en cada rueda.';return}
-    const r=camRel(K[1],K[2]);a.className='alert '+(r==='no'?'bad':'good');
-    a.textContent=r==='same'?`${camStr(K[1])} y ${camStr(K[2])}: es la misma tonalidad. Mezclan perfecto.`:r==='ok'?(K[1].n===K[2].n?`${camStr(K[1])} y ${camStr(K[2])}: mismo número, otra letra. Pasas de menor a mayor (o al revés) y mezclan bien.`:`${camStr(K[1])} y ${camStr(K[2])}: número vecino con la misma letra. Mezclan en armonía.`):`${camStr(K[1])} y ${camStr(K[2])} no son vecinas en la rueda: las notas van a chocar. Escúchalas juntas.`};
+    const r=camRel(K[1],K[2]);a.className='alert '+(r==='no'?'bad':r==='boost'?'boost':'good');
+    a.textContent=r==='boost'?`⚡ ${camStr(K[1])} → ${camStr(K[2])}: subes 2 números con la misma letra. Es un energy boost: según Camelot sí funciona, es menos estable pero más potente. Úsalo para subir la energía de tu set.`:r==='same'?`${camStr(K[1])} y ${camStr(K[2])}: es la misma tonalidad. Mezclan perfecto.`:r==='ok'?(K[1].n===K[2].n?`${camStr(K[1])} y ${camStr(K[2])}: mismo número, otra letra. Pasas de menor a mayor (o al revés) y mezclan bien.`:`${camStr(K[1])} y ${camStr(K[2])}: número vecino con la misma letra. Mezclan en armonía.`):`${camStr(K[1])} y ${camStr(K[2])} no son vecinas en la rueda: las notas van a chocar. Escúchalas juntas.`};
   const set=(d,k,song)=>{K[d]=k;document.querySelectorAll(`.csong[data-d="${d}"]`).forEach(b=>b.dataset.on=song!=null&&+b.dataset.i===song?'1':'');paint();play([k])};
   document.querySelectorAll('.cseg').forEach(g=>{const pick=()=>set(+g.dataset.w,{n:+g.dataset.k.slice(0,-1),l:g.dataset.k.slice(-1)},null);g.onclick=pick;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick()}}});
   document.querySelectorAll('.csong').forEach(b=>b.onclick=()=>set(+b.dataset.d,{...CAM_LIB[+b.dataset.i][1]},+b.dataset.i));
@@ -1420,7 +1422,7 @@ camelot:`<div class="sg"><div><h4>Tonalidad</h4><p>Es el centro musical de una c
 <p class="notes">C · C# · D · D# · E · F · F# · G · G# · A · A# · B<br><span>Do · Do# · Re · Re# · Mi · Fa · Fa# · Sol · Sol# · La · La# · Si</span></p>
 <p>Solo hay dos tipos de tonalidad, mayor y menor, y se nombran así: nota + tipo. Ejemplo: <b>C# menor</b>.</p></div>
 <div><h4>Sistema Camelot</h4><p>Simplifica las tonalidades para DJs: números del 1 al 12 y una letra.</p><ul class="kv"><li><b>A</b> menor</li><li><b>B</b> mayor</li></ul>
-<p>Mezclan bien: el mismo número (8A ↔ 8B) y los números vecinos con la misma letra (8A ↔ 7A ↔ 9A).</p></div>
+<p>Mezclan bien: el mismo número (8A ↔ 8B) y los números vecinos con la misma letra (8A ↔ 7A ↔ 9A).</p><p><b>⚡ Energy boost:</b> subir 2 números con la misma letra (1A → 3A) también funciona. Es menos estable, pero más potente: sube la energía de tu set.</p></div>
 <div class="tip"><h4>Camelot y energía</h4><p>Camelot te da compatibilidad armónica y te ayuda a mezclar limpio. La energía da el impacto emocional y controla la pista. Pero la energía no es solo Camelot: depende de la intensidad, el groove, la percusión, la tensión y la dinámica.</p></div></div>`,
 eq:`<div class="sg"><div><h4>¿Cómo funciona la EQ?</h4><p>Divide la música en 3 zonas y cada perilla controla una parte del sonido:</p>
 <ul class="kv"><li><b style="color:var(--low)">LOW</b> graves, kick, bajo</li><li><b style="color:var(--mid)">MID</b> voces, synths, cuerpo</li><li><b style="color:var(--hi)">HIGH</b> hats, brillo, detalles</li></ul></div>
