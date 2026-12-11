@@ -221,6 +221,22 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .hwb.lit .hpad{background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--pc) 80%,#fff) 0,var(--pc) 55%,color-mix(in srgb,var(--pc) 70%,#000) 100%);color:#0b0b0c;box-shadow:0 0 16px color-mix(in srgb,var(--pc) 70%,transparent),0 2px 0 #0c0c0d}
 .cuecol .hwt{margin-top:-4px}.cuecol .hwn{top:-4px;right:-6px}
 @media(max-width:520px){.cuep{flex-direction:column;align-items:stretch}.cuecol{flex-direction:row;justify-content:center;gap:28px}}
+.deckp{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.25fr);gap:clamp(12px,3vw,26px);align-items:center;padding:22px clamp(12px,3vw,24px)}
+.dkleft{display:flex;flex-direction:column;gap:14px;align-items:center}
+.jogwrap{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.jogwrap .hwb{width:100%;align-items:center}
+.jog{position:relative;width:min(100%,230px);aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(#2c2c30 0 3deg,#1d1d20 3deg 6deg);box-shadow:0 0 0 6px #111,0 0 0 8px #3e3e42,0 10px 20px rgba(0,0,0,.6);cursor:grab;touch-action:none;outline-offset:6px}
+.jog:active{cursor:grabbing}
+.jogplat{position:absolute;inset:7%;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.035) 0 2deg,transparent 2deg 5deg),radial-gradient(circle,#1c1c1f 0 30%,#29292c 31% 62%,#1b1b1e 63% 100%);box-shadow:inset 0 0 0 2px #0d0d0e,inset 0 2px 8px rgba(255,255,255,.06)}
+.jogmark{position:absolute;left:50%;top:5%;width:4px;height:16%;margin-left:-2px;border-radius:2px;background:#f59e0b;box-shadow:0 0 6px rgba(245,158,11,.7)}
+.jogcap{position:absolute;inset:36%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#4a4a4f,#2a2a2e 60%,#1a1a1d);box-shadow:0 0 0 2px #0d0d0e,0 2px 6px rgba(0,0,0,.6);pointer-events:none}
+.jogwrap .hwn{top:6px;right:calc(50% - min(50%,115px) + 4px)}
+.dkright{min-width:0}.dkleft .hwn{top:-4px;right:-6px}
+@media(max-width:760px){.deckp{grid-template-columns:auto minmax(0,1fr)}.dkright{grid-column:1/-1}}
+@media(max-width:430px){.deckp{grid-template-columns:1fr}.dkleft{flex-direction:row;justify-content:center;gap:24px}.jog{width:min(100%,200px)}}
+.hwb.warn .tbtn{box-shadow:0 0 0 1px #57575b,inset 0 0 0 3px #C8202A,0 0 22px rgba(200,32,42,.65);color:#fca5a5}
+.hwb.warn::after{content:'✕ no pares con PLAY';position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);white-space:nowrap;font:800 11px Inter,sans-serif;color:#fca5a5}
+.cdlist{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));margin-top:14px}
+.cdbox{margin-top:8px}
 .sg .wide{grid-column:1/-1}
 .hw p{max-width:760px}
 .hwgrid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:center;margin-top:8px}
@@ -700,44 +716,80 @@ const HC=[['A','#34d399'],['B','#f59e0b'],['C','#5b8cff'],['D','#f472b6']];
 function cue(){
   return `<div class="lh"><h2>CUE y Hot Cues</h2><p>El CUE guarda el punto donde quieres empezar. Mientras lo mantienes oprimido la canción suena; al soltarlo vuelve a ese punto. Los Hot Cues son puntos extra que guardas en los pads.</p></div>
   <div class="stage">
-    ${miniDeck('cu','Canción A',`<div class="rbbtns"><button class="rbcue" id="cucue" data-midi="d0.cue" data-hold>CUE</button><button class="rbplay" id="cuplay" data-midi="d0.play" aria-label="Play">▶</button></div>
-      <div class="pads">${HC.map(([l,c],i)=>`<button class="pad" id="hc${i}" data-midi="d0.hc${i+1}" style="--pc:${c}"><b>${l}</b><span>vacío</span></button>`).join('')}</div>
-      <div class="row" style="justify-content:space-between;margin-top:8px"><span class="lbl" id="cuhelp">Pad vacío: guarda un Hot Cue. Pad lleno: salta ahí.</span><button class="btn" id="cudel" style="min-height:36px">Borrar Hot Cues</button></div>`)}
-    <div class="card"><h3>Reto: escucha antes de lanzar</h3>
-      <p>En el computador también puedes usar el teclado: mantén <b>C</b> para el CUE y oprime la <b>barra espaciadora</b> para PLAY. En el celular, mantén CUE con un dedo y toca PLAY con otro.</p>
-      ${stepsUI('custeps',['Toca la onda de abajo para llevar la aguja al Break y oprime CUE: ahí queda guardado','Mantén CUE para escuchar y suéltalo: vuelve solo al punto','El truco: mantén CUE y, sin soltarlo, oprime PLAY. La canción se queda sonando','Guarda dos Hot Cues en partes distintas de la canción','Mientras suena, salta de un Hot Cue al otro'])}
+    <div class="rb">
+      <div class="rbz"><span class="rbn d1">1</span><canvas id="cuz"></canvas></div>
+      <div class="rbdeck"><div class="rbhd"><span class="rbn d1">1</span><div class="grow"><b>Canción A</b><div class="rbmeta">124.0 BPM · 8A · <span id="cut">00:00</span> / <span id="cur">-00:00</span></div></div><span class="rbst" id="cust">En pausa</span></div>
+        <div class="fig" style="height:46px;margin-top:8px;cursor:pointer" title="Toca para mover la aguja"><canvas id="cuo"></canvas></div></div>
+      <div class="hwp deckp">
+        <div class="dkleft"><div class="hwb" data-b="cue"><button class="tbtn cue" id="cucue" data-midi="d0.cue" data-hold>CUE</button></div>
+          <div class="hwb" data-b="play"><button class="tbtn play" id="cuplay" data-midi="d0.play" aria-label="Play o pausa">▶/❚❚</button><span class="hwt">PLAY/PAUSE</span></div></div>
+        <div class="jogwrap"><div class="jog" id="cujog" role="slider" aria-label="Jog: mueve la aguja" tabindex="0"><div class="jogplat" id="cuplat"><i class="jogmark"></i></div><div class="jogcap"></div></div><span class="hwt">JOG · gíralo para mover la aguja</span></div>
+        <div class="dkright"><div class="modes"><span class="mbtn lit">HOT CUE</span><span class="mbtn">PAD FX</span><span class="mbtn">BEAT JUMP</span><span class="mbtn">SAMPLER</span></div>
+          <div class="hpads">${[0,1,2,3,4,5,6,7].map(i=>`<div class="hwb" id="hcw${i}"><button class="hpad" id="hc${i}" ${i<4?`data-midi="d0.hc${i+1}"`:'disabled'} style="--pc:${HC[i%4][1]}">${i<4?HC[i][0]:''}</button></div>`).join('')}</div>
+          <div class="row" style="justify-content:space-between;margin-top:8px"><span class="lbl" style="color:#a5a5a9">Pad vacío: guarda un Hot Cue · Pad lleno: salta ahí</span><button class="btn" id="cudel" style="min-height:32px;font-size:13px">Borrar</button></div></div>
+      </div>
+    </div>
+    <div class="card"><h3>Ejercicio: el CUE en orden</h3>
+      <p>Lo más difícil del CUE es hacerlo en el orden correcto. Sigue los pasos uno por uno: si te saltas uno, te aviso. En el computador también puedes mantener <b>C</b> para el CUE y usar la <b>barra espaciadora</b> para PLAY.</p>
+      ${stepsUI('custeps',['Con la canción en pausa, gira el jog (o toca la onda) hasta la marca verde: el compás 9','Oprime CUE: ese punto queda guardado','Oprime PLAY: la canción arranca desde tu CUE','Para volver, oprime CUE (no PLAY): regresa al punto y se pausa','Mantén CUE oprimido para escuchar y suéltalo: vuelve solo al punto','El truco: mantén CUE y, sin soltarlo, oprime PLAY. Suelta CUE: la canción sigue'])}
+      <div class="row" style="margin-top:10px"><button class="btn" id="cureset">↺ Empezar de nuevo</button></div>
       <div class="alert" id="cual" hidden style="margin-top:10px"></div></div>
     ${quiz('cue',QX.cue)}
   </div>`;
 }
 function bindCue(){
-  const A=Track(SONGS.A);decks.push(A);let my=gen,cp=0,held=false,latched=false;const hot=[null,null,null,null];
-  const brk=zones(SONGS.A)[0].map(b=>b*16);
-  const ui=()=>{const p=$('#cuplay');p.classList.toggle('on',A.playing);p.textContent=A.playing?'❚❚':'▶';$('#cucue').classList.toggle('on',held);deckClock('cu',A);
-    hot.forEach((h,i)=>{const b=$('#hc'+i);b.classList.toggle('set',h!==null);b.querySelector('span').textContent=h===null?'vacío':fmtT(h*A.spb())})};
-  const marks=()=>[{s:cp,c:'#f59e0b',l:'CUE'},...hot.map((h,i)=>h===null?null:{s:h,c:HC[i][1],l:HC[i][0]}).filter(Boolean)];
-  const loop=()=>{if(my!==gen||!$('#cuz'))return;const o={marks:marks(),zones:1};drawWave($('#cuz'),A,{zoom:1,...o});drawWave($('#cuo'),A,o);ui();requestAnimationFrame(loop)};
-  seekOn($('#cuo'),A);
+  const A=Track(SONGS.A);decks.push(A);let my=gen,cp=null,held=false,latched=false,heldAt=0,st=0,rot=0;const hot=[null,null,null,null];
+  const TGT=8*16,START=6*16+6;
+  const reset=()=>{A.stop();A.step=START;cp=null;held=false;latched=false;st=0;rot=0;document.querySelectorAll('#custeps li').forEach(l=>l.classList.remove('ok'));$('#cual').hidden=true};
+  reset();
+  const ok=(i,txt)=>{if(st!==i)return;document.querySelectorAll('#custeps li')[i].classList.add('ok');st=i+1;if(txt)say('cual','good',txt)};
+  const bad=txt=>say('cual','bad',txt);
+  const ui=()=>{const p=$('#cuplay').parentElement;p.classList.toggle('lit',A.playing);$('#cucue').parentElement.classList.toggle('lit',cp!==null&&(!A.playing||held));$('#cucue').parentElement.classList.toggle('press',held);
+    deckClock('cu',A);hot.forEach((h,i)=>{$('#hcw'+i).classList.toggle('lit',h!==null)});
+    if(A.playing)rot+=1.8;$('#cuplat').style.transform=`rotate(${rot}deg)`};
+  const marks=()=>{const m=[];if(cp!==null)m.push({s:cp,c:'#f59e0b',l:'CUE'});hot.forEach((h,i)=>h!==null&&m.push({s:h,c:HC[i][1],l:HC[i][0]}));return m};
+  const tgt=()=>st<2?[{s:TGT,c:'#34d399',l:'AQUÍ'}]:[];
+  const loop=()=>{if(my!==gen||!$('#cuz'))return;const o={marks:[...tgt(),...marks()]};drawWave($('#cuz'),A,{zoom:1,...o});drawWave($('#cuo'),A,o);ui();
+    if(st===0&&!A.playing&&Math.abs(A.step-TGT)<=2)ok(0,'¡Ahí está! La aguja quedó en el compás 9. Ahora oprime CUE.');
+    requestAnimationFrame(loop)};
+  const atTgt=()=>Math.abs(qBeat(A.pos())-TGT)===0;
+  // mover la aguja (solo en pausa, como el jog en modo vinyl apagado)
+  const nudge=steps=>{if(A.playing)return;A.step=Math.max(0,Math.min(A.bars*16-1,A.step+steps));if(st>0&&st<2&&!atTgt()){}};
+  seekOn($('#cuo'),A,()=>{if(A.playing&&st>=2&&st<4)bad('Moviste la aguja con la canción sonando. Vuelve con CUE.')});
+  // jog
+  const jog=$('#cujog');let drag=null;
+  const ang=e=>{const r=jog.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
+  jog.onpointerdown=e=>{drag={a:ang(e),acc:0};jog.setPointerCapture(e.pointerId)};
+  jog.onpointermove=e=>{if(!drag)return;let a=ang(e),d=a-drag.a;if(d>180)d-=360;if(d<-180)d+=360;drag.a=a;rot+=d;drag.acc+=d;const s=Math.trunc(drag.acc/22.5);if(s){drag.acc-=s*22.5;nudge(s)}};
+  jog.onpointerup=jog.onpointercancel=()=>{drag=null};
+  jog.onkeydown=e=>{if(e.key==='ArrowRight'){nudge(1);rot+=22.5}else if(e.key==='ArrowLeft'){nudge(-1);rot-=22.5}};
+  // CUE
   const down=()=>{if(held)return;
-    if(A.playing){A.stop();A.step=cp;return}
-    const p=qBeat(A.pos());if(p!==cp){cp=p;A.step=cp;
-      if(cp>=brk[0]-8&&cp<=brk[0]+32&&markStep('custeps',0))say('cual','good','¡Guardado! El CUE quedó al inicio del Break. Ahora mantenlo oprimido para escuchar.');
-      else if(!document.querySelector('#custeps li.ok'))say('cual','bad','CUE guardado, pero no en el Break. Toca la zona verde de la onda y oprime CUE otra vez.')}
-    held=true;latched=false;A.play(cp)};
-  const up=()=>{if(!held)return;held=false;if(latched)return;A.stop();A.step=cp;
-    if(markStep('custeps',1))say('cual','good','¿Viste? Al soltar regresó al punto CUE. Así escuchas antes de lanzar.')};
-  const play=()=>{if(held){latched=true;if(markStep('custeps',2))say('cual','good','¡Ese es el truco! Escuchaste con CUE y lanzaste con PLAY: entra justo a tiempo.');return}
-    if(A.playing){A.step=Math.floor(A.pos());A.stop()}else{if(A.step>=A.bars*16)A.step=cp;A.play(qBeat(A.step))}};
+    if(A.playing){A.stop();A.step=cp??qBeat(A.pos());
+      if(st===3)ok(3,'¡Así se hace! Con la canción sonando, CUE la regresa al punto y la pausa. Tu CUE sigue intacto.');return}
+    const p=qBeat(A.pos());
+    if(cp!==null&&p!==cp){const lost=st>=2;cp=p;A.step=cp;
+      if(lost){bad('¡Perdiste el CUE! Pausaste con PLAY, la aguja quedó en otro lado y al oprimir CUE guardaste ese punto nuevo. Dale "Empezar de nuevo" y esta vez vuelve con CUE.');st=99;return}}
+    if(cp===null||p!==cp){cp=p;A.step=cp}
+    if(st<=1){if(cp===TGT){if(st===0)ok(0);ok(1,'¡Guardado! Ese es tu CUE. Ahora oprime PLAY.');return}
+      else{bad('Ese no es el lugar: el CUE quedó fuera de la marca verde. Gira el jog hasta el compás 9 y oprime CUE otra vez.');cp=null;return}}
+    held=true;latched=false;heldAt=performance.now();A.play(cp)};
+  const up=()=>{if(!held)return;held=false;if(latched){if(st===5)ok(5,'¡Lo lograste! Así entra una canción justo a tiempo: escuchas con CUE y lanzas con PLAY.');return}
+    A.stop();A.step=cp;if(st===4&&performance.now()-heldAt>700)ok(4,'Al soltar, volvió solo al punto CUE. Así escuchas antes de lanzar.');
+    else if(st===4)say('cual','bad','Mantenlo oprimido un poco más para escuchar, y luego suéltalo.')};
+  const play=()=>{
+    if(held){latched=true;if(st!==5)bad('Ese truco es el último paso. Sigue el orden de arriba.');return}
+    if(A.playing){A.step=Math.floor(A.pos());A.stop();
+      if(st===3)bad('¡Ojo! Pausaste con PLAY: la aguja se quedó lejos de tu CUE. Si ahora oprimes CUE, guardas un punto nuevo y pierdes el que tenías. Dale PLAY otra vez y vuelve con CUE.');return}
+    if(st<2){A.play(qBeat(A.step));bad(cp===null?'Le diste PLAY sin guardar el CUE: la canción arrancó desde donde estaba la aguja. Páusala, ve a la marca verde y oprime CUE primero.':'Primero termina el paso de arriba.');return}
+    const from=qBeat(A.step);A.play(from);if(st===2&&cp!==null&&from===cp)ok(2,'¡Arrancó desde tu CUE! Ahora, para volver, oprime CUE (no PLAY).')};
   const cb=$('#cucue');cb.onpointerdown=e=>{e.preventDefault();down()};cb.onpointerup=cb.onpointerleave=cb.onpointercancel=up;cb.onclick=e=>e.preventDefault();
-  $('#cuplay').onclick=play;
+  $('#cuplay').onclick=play;$('#cureset').onclick=reset;
   const kd=e=>{if(current!=='cue'||e.repeat||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.code==='KeyC'){e.preventDefault();down()}else if(e.code==='Space'){e.preventDefault();play()}};
   const ku=e=>{if(current==='cue'&&e.code==='KeyC')up()};
   addEventListener('keydown',kd);addEventListener('keyup',ku);decks.push({kill(){removeEventListener('keydown',kd);removeEventListener('keyup',ku)}});
-  let jumps=0;
-  hot.forEach((_,i)=>$('#hc'+i).onclick=()=>{
-    if(hot[i]===null){hot[i]=qBeat(A.pos());if(hot.filter(h=>h!==null).length>=2&&new Set(hot.filter(h=>h!==null).map(h=>partsAt(SONGS.A,h>>4).n+'@'+Math.floor(h/128))).size>=2&&markStep('custeps',3))say('cual','good','¡Dos Hot Cues guardados! Dale PLAY y salta entre ellos.');return}
-    const was=A.playing;A.play(hot[i]);if(was&&++jumps>=2&&markStep('custeps',4))say('cual','good','¡Eso es performance! Con los Hot Cues saltas a cualquier parte sin perder el tiempo.')});
-  $('#cudel').onclick=()=>{hot.fill(null);jumps=0};
+  hot.forEach((_,i)=>$('#hc'+i).onclick=()=>{if(hot[i]===null){hot[i]=qBeat(A.pos());return}const was=A.playing;A.play(hot[i]);if(!was){}});
+  $('#cudel').onclick=()=>hot.fill(null);
   loop();bindQuiz('cue',QX.cue);
 }
 
@@ -916,68 +968,66 @@ function initLoopDemo(){
     requestAnimationFrame(loop)};
   loop();
 }
-/* ---------- CUE y Hot Cues: la controladora, animada ---------- */
-function cuePanel(){return `<div class="hwp cuep">
-  <div class="cuecol"><div class="hwb" data-b="cue"><button class="tbtn cue" tabindex="-1" aria-hidden="true">CUE</button><em class="hwn">1</em></div>
-    <div class="hwb" data-b="play"><button class="tbtn play" tabindex="-1" aria-hidden="true">▶/❚❚</button><span class="hwt">PLAY/PAUSE</span><em class="hwn">2</em></div></div>
-  <div class="padcol"><div class="modes"><div class="hwb mode" data-b="hc"><button class="mbtn lit" tabindex="-1" aria-hidden="true">HOT CUE</button><em class="hwn">3</em></div><span class="mbtn">PAD FX</span><span class="mbtn">BEAT JUMP</span><span class="mbtn">SAMPLER</span></div>
-    <div class="hpads">${[0,1,2,3,4,5,6,7].map(i=>`<div class="hwb" data-b="p${i}"><button class="hpad" tabindex="-1" aria-hidden="true" style="--pc:${HC[i%4][1]}">${i<4?HC[i][0]:''}</button>${i===0?'<em class="hwn">4</em>':''}</div>`).join('')}</div></div>
+/* ---------- CUE: la controladora, animada (en orden) ---------- */
+function cuePanel(){return `<div class="hwp deckp">
+  <div class="dkleft"><div class="hwb" data-b="cue"><button class="tbtn cue" tabindex="-1" aria-hidden="true">CUE</button><em class="hwn">2</em></div>
+    <div class="hwb" data-b="play"><button class="tbtn play" tabindex="-1" aria-hidden="true">▶/❚❚</button><span class="hwt">PLAY/PAUSE</span><em class="hwn">3</em></div></div>
+  <div class="jogwrap"><div class="hwb" data-b="jog"><div class="jog"><div class="jogplat"><i class="jogmark"></i></div><div class="jogcap"></div></div><em class="hwn">1</em></div><span class="hwt">JOG</span></div>
+  <div class="dkright"><div class="modes"><span class="mbtn lit">HOT CUE</span><span class="mbtn">PAD FX</span><span class="mbtn">BEAT JUMP</span><span class="mbtn">SAMPLER</span></div>
+    <div class="hpads">${[0,1,2,3,4,5,6,7].map(i=>`<div class="hwb"><button class="hpad" tabindex="-1" aria-hidden="true" style="--pc:${HC[i%4][1]}">${i<4?HC[i][0]:''}</button>${i===0?'<em class="hwn">4</em>':''}</div>`).join('')}</div></div>
   <i class="hwfinger" data-f="1" aria-hidden="true"></i><i class="hwfinger" data-f="2" aria-hidden="true"></i></div>`}
 function cueDemoHTML(){return `<div class="wide hw"><h4 style="margin:0">Así se ve en tu controladora</h4>
-  <div class="hwgrid"><div><div class="hwstage" id="cdstage">${cuePanel()}</div>
+  <div class="cdbox"><div class="hwstage" id="cdstage">${cuePanel()}</div>
     <div class="hwwave"><canvas id="cdcv"></canvas></div>
     <div class="hwcap"><b id="cdstep">1</b><span id="cdtxt"></span><button class="btn" id="cdreplay" style="min-height:36px" aria-label="Ver otra vez">↺</button></div></div>
-  <ol class="hwlist"><li><span><b>CUE</b> con la canción en pausa, guarda ese punto. Si lo mantienes oprimido, la canción suena; al soltarlo, vuelve al punto. Si lo oprimes con la canción sonando, regresa al punto y se pausa.</span></li>
-    <li><span><b>PLAY/PAUSE</b> arranca o pausa la canción. El truco: mantén CUE y oprime PLAY; al soltar CUE, la canción sigue sonando.</span></li>
-    <li><span><b>HOT CUE</b> pone los pads en modo Hot Cue.</span></li>
-    <li><span><b>Pads</b> un pad vacío guarda un Hot Cue donde está la aguja. Un pad lleno salta a ese punto. Con SHIFT + pad lo borras.</span></li></ol></div></div>`}
+  <ol class="hwlist cdlist"><li><span><b>JOG</b> con la canción en pausa, gíralo para llevar la aguja al lugar exacto donde quieres empezar.</span></li>
+    <li><span><b>CUE</b> en pausa, guarda ese punto. Mantenido, la canción suena; al soltarlo, vuelve al punto. Con la canción sonando, la regresa al punto y la pausa.</span></li>
+    <li><span><b>PLAY/PAUSE</b> arranca la canción. Ojo: si la paras con PLAY, la aguja se queda donde iba y pierdes tu CUE cuando vuelves a oprimir CUE.</span></li>
+    <li><span><b>Pads</b> en modo HOT CUE guardan más puntos: un pad vacío guarda, un pad lleno salta ahí.</span></li></ol></div>`}
 function initCueDemo(){
-  const E=energy(SONGS.A),BEAT=.484,SPS=4/BEAT,END=18.5;let my=gen,t=0,last=performance.now(),N=64,S;
-  const P0=6*16;
-  // [segundo, número, texto, dedos [[botón, apretado]...], acción]
-  const SC=[[0,1,'La canción está en pausa. La aguja está donde quieres empezar.',[],null],
-    [1.0,1,'Con la canción en pausa, oprime CUE: ese punto queda guardado.',[['cue',1]],'setcue'],
-    [2.6,2,'Mantén CUE oprimido: la canción suena mientras lo sostienes.',[['cue',1]],'hold'],
-    [4.7,3,'Suelta CUE: la canción vuelve sola al punto guardado.',[],'release'],
-    [6.0,4,'El truco: mantén CUE…',[['cue',1]],'hold'],
-    [6.9,4,'…y sin soltarlo oprime PLAY.',[['cue',1],['play',1]],'latch'],
-    [7.6,4,'Al soltar CUE la canción sigue sonando: entró justo a tiempo.',[],null],
-    [9.0,5,'En modo HOT CUE, toca un pad vacío: guarda un punto (A).',[['p0',1]],'hcA'],
-    [10.8,6,'Más adelante, otro pad vacío: guarda otro punto (B).',[['p1',1]],'hcB'],
-    [12.4,7,'Toca el pad A: la canción salta a ese punto, sin perder el tiempo.',[['p0',1]],'goA'],
-    [14.0,8,'Toca el pad B: salta al punto B.',[['p1',1]],'goB'],
-    [15.6,9,'Oprime CUE con la canción sonando: vuelve al punto CUE y se pausa.',[['cue',1]],'cuestop'],
-    [17.4,0,'Empieza otra vez…',[],null]];
-  const restart=()=>{t=0;S={pos:P0,play:false,held:false,cue:null,hc:[null,null],i:-1};N=64};restart();
+  const E=energy(SONGS.A),BEAT=.484,SPS=4/BEAT,END=19.5,START=6*16+6,TGT=8*16;let my=gen,t=0,last=performance.now(),N=64,S;
+  // [segundo, paso, texto, dedos [[botón, apretado]], acción]
+  const SC=[[0,1,'La canción está en pausa. Primero hay que elegir dónde empezar.',[],null],
+    [1.0,1,'1 · Gira el jog hasta el lugar exacto: el inicio del compás.',[['jog',0]],'jog'],
+    [3.6,2,'2 · Oprime CUE: ese punto queda guardado.',[['cue',1]],'setcue'],
+    [5.2,3,'3 · Oprime PLAY: la canción arranca desde tu CUE.',[['play',1]],'play'],
+    [7.8,4,'4 · Para volver oprime CUE, no PLAY: regresa al punto y se pausa.',[['cue',1]],'cuestop'],
+    [9.6,4,'Si la paras con PLAY, la aguja se queda en otro lado y pierdes tu CUE.',[],null],
+    [11.2,5,'5 · Mantén CUE oprimido: la canción suena mientras lo sostienes.',[['cue',1]],'hold'],
+    [13.4,5,'Suelta CUE: vuelve solita al punto guardado.',[],'release'],
+    [14.6,6,'6 · El truco: mantén CUE…',[['cue',1]],'hold'],
+    [15.6,6,'…y sin soltarlo oprime PLAY.',[['cue',1],['play',1]],'latch'],
+    [16.5,6,'Suelta CUE: la canción sigue sonando, justo a tiempo.',[],null],
+    [18.8,0,'Empieza otra vez…',[],null]];
+  const restart=()=>{t=0;S={pos:START,play:false,held:false,cue:null,i:-1,jog:false}};restart();
   $('#cdreplay').onclick=restart;
-  const act=a=>{const q=Math.round(S.pos/4)*4;
-    if(a==='setcue'){S.pos=q;S.cue=q}
-    else if(a==='hold'){S.held=true;S.play=true;S.pos=S.cue}
-    else if(a==='release'){S.held=false;S.play=false;S.pos=S.cue}
-    else if(a==='latch'){S.held=false}
-    else if(a==='hcA'){S.hc[0]=q}else if(a==='hcB'){S.hc[1]=q}
-    else if(a==='goA'){S.pos=S.hc[0]}else if(a==='goB'){S.pos=S.hc[1]}
-    else if(a==='cuestop'){S.play=false;S.pos=S.cue}};
-  const fingers=list=>{const st=$('#cdstage');[1,2].forEach(n=>{const f=st.querySelector(`.hwfinger[data-f="${n}"]`),it=list[n-1];
-    if(!it){f.classList.remove('on','down');return}const b=st.querySelector(`[data-b="${it[0]}"] button`);if(!b)return;
-    const r=b.getBoundingClientRect(),R=st.getBoundingClientRect();f.style.setProperty('--fs',(Math.max(r.width,r.height)*1.2)+'px');
-    f.style.left=(r.left-R.left+r.width/2)+'px';f.style.top=(r.top-R.top+r.height/2)+'px';f.classList.add('on');f.classList.toggle('down',!!it[1])})};
-  const cv=$('#cdcv');
+  const act=a=>{if(a==='jog')S.jog=true;else S.jog=false;
+    if(a==='setcue'){S.pos=TGT;S.cue=TGT}else if(a==='play'){S.play=true}
+    else if(a==='cuestop'){S.play=false;S.pos=S.cue}else if(a==='hold'){S.held=true;S.play=true;S.pos=S.cue}
+    else if(a==='release'){S.held=false;S.play=false;S.pos=S.cue}else if(a==='latch'){S.held=false}};
+  const holdish=a=>a==='hold'||a==='latch';
+  const fingers=(list,tap,a)=>{const st=$('#cdstage');[1,2].forEach(n=>{const f=st.querySelector(`.hwfinger[data-f="${n}"]`),it=list[n-1];
+    if(!it){f.classList.remove('on','down');return}const b=st.querySelector(`[data-b="${it[0]}"] ${it[0]==='jog'?'.jog':'button'}`);if(!b)return;
+    const r=b.getBoundingClientRect(),R=st.getBoundingClientRect();let x=r.left-R.left+r.width/2,y=r.top-R.top+r.height/2,sz=Math.max(r.width,r.height)*1.2;
+    if(it[0]==='jog'){const ang=(t-1)*2.2;x+=Math.cos(ang)*r.width*.36;y+=Math.sin(ang)*r.width*.36;sz=r.width*.32}
+    f.style.setProperty('--fs',sz+'px');f.style.left=x+'px';f.style.top=y+'px';f.classList.add('on');f.classList.toggle('down',!!it[1]&&(tap||it[0]==='cue'&&holdish(a))||it[0]==='jog')})};
+  const cv=$('#cdcv'),plat=document.querySelector('#cdstage .jogplat');
   const loop=()=>{if(my!==gen||!$('#cdcv'))return;const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;t+=dt;if(t>END)restart();
-    let k=0;for(let i=0;i<SC.length;i++)if(t>=SC[i][0])k=i;while(S.i<k){S.i++;if(SC[S.i][4])act(SC[S.i][4])}
+    let k=0;for(let i=0;i<SC.length;i++)if(t>=SC[i][0])k=i;while(S.i<k){S.i++;act(SC[S.i][4])}
     const sc=SC[k];if(S.play)S.pos+=dt*SPS;
+    if(S.jog){const p=Math.min(1,(t-1)/2.2);S.pos=START+(TGT-START)*(1-Math.pow(1-p,3))}
+    plat.style.transform=`rotate(${S.pos*22.5}deg)`;
     $('#cdstep').textContent=sc[1]||'↺';$('#cdtxt').textContent=sc[2];
-    const tap=t-sc[0]<.35;fingers(sc[3].map(([b,p])=>[b,p&&(tap||b==='cue'&&(sc[4]==='hold'||sc[4]==='latch'))]));
-    document.querySelectorAll('#cdstage .hwb').forEach(b=>{const id=b.dataset.b,pr=sc[3].some(([x])=>x===id)&&(tap||id==='cue'&&(sc[4]==='hold'||sc[4]==='latch'));b.classList.toggle('press',pr);
-      if(id==='cue')b.classList.toggle('lit',S.cue!==null&&(!S.play||S.held));if(id==='play')b.classList.toggle('lit',S.play);
-      if(id==='p0')b.classList.toggle('lit',S.hc[0]!==null);if(id==='p1')b.classList.toggle('lit',S.hc[1]!==null)});
+    const tap=t-sc[0]<.35;fingers(sc[3],tap,sc[4]);
+    document.querySelectorAll('#cdstage .hwb').forEach(b=>{const id=b.dataset.b;if(!id)return;const pr=sc[3].some(([x])=>x===id)&&(tap||id==='cue'&&holdish(sc[4]));b.classList.toggle('press',pr);
+      if(id==='cue')b.classList.toggle('lit',S.cue!==null&&(!S.play||S.held));if(id==='play')b.classList.toggle('lit',S.play)});
+    const warn=k===5;document.querySelector('#cdstage [data-b="play"]').classList.toggle('warn',warn);
     const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(W){if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
       const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#07080d';g.fillRect(0,0,W,H);const s0=S.pos-N/2,cy=H/2,X=s=>(s-s0)/N*W;
       [['#2f6df6',0,1],['#f59e0b',1,.78],['#f5f5f4',2,.42]].forEach(([c,i,sc2])=>{g.fillStyle=c;for(let x=0;x<W;x+=2){const s=Math.floor(s0+x/W*N);if(s<0||s>=E.length)continue;const h=E[s][i]*sc2*H*.44;g.fillRect(x,cy-h,1.5,h*2)}});
       rbGrid(g,W,H,s0,N,E.length);
       const mk=(s,l,c)=>{const x=X(s);if(x<-30||x>W+30)return;g.fillStyle=c;g.fillRect(x-1,0,2,H);g.beginPath();g.moveTo(x-6,0);g.lineTo(x+6,0);g.lineTo(x,8);g.fill();g.font='800 10px Archivo,sans-serif';const w=g.measureText(l).width+8;g.fillRect(x+1,H-14,w,14);g.fillStyle='#1a1408';g.fillText(l,x+5,H-3.5)};
-      if(S.cue!==null)mk(S.cue,'CUE','#f59e0b');S.hc.forEach((h,i)=>h!==null&&mk(h,HC[i][0],HC[i][1]));
-      rbHead(g,W,H)}
+      if(S.cue!==null)mk(S.cue,'CUE','#f59e0b');rbHead(g,W,H)}
     requestAnimationFrame(loop)};
   loop();
 }
