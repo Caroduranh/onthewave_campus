@@ -766,32 +766,26 @@ function bindFx(){
 
 /* ---------- Loops: la sección LOOP de la controladora, animada ---------- */
 const HW={
- flx4:{name:'DDJ-FLX4',btns:[{k:'in',top:'IN',sub:'IN ADJ'},{k:'out',top:'OUT',sub:'OUT ADJ'},{k:'ex',top:'4 BEAT/EXIT',sub:'ACTIVE',ring:1}],call:1,
-   list:[['IN','marca dónde empieza el loop. Con SHIFT (IN ADJ) mueves ese inicio.'],['OUT','marca dónde termina y activa el loop: la canción empieza a repetirse. Con SHIFT (OUT ADJ) mueves el final.'],
-     ['4 BEAT/EXIT','es el RELOOP/EXIT de la FLX4: con el loop sonando, lo cierra y la canción sigue normal. Sin loop, hace uno automático de 4 beats.'],['◀ 1/2X','(CUE/LOOP CALL) con el loop activo, lo corta a la mitad: 8 → 4 → 2 beats.'],['▶ 2X','(CUE/LOOP CALL) con el loop activo, lo duplica: 4 → 8 → 16 beats.']]},
- grv6:{name:'DDJ-GRV6',btns:[{k:'in',top:'IN · 1/2X',sub:'IN ADJUST'},{k:'out',top:'OUT · 2X',sub:'OUT ADJUST / RELOOP'},{k:'ex',top:'4 BEAT / EXIT',sub:'ACTIVE',ring:1}],call:0,
-   list:[['IN · 1/2X','marca dónde empieza el loop. Con el loop activo, lo corta a la mitad.'],['OUT · 2X','marca dónde termina y activa el loop. Con el loop activo, lo duplica.'],
-     ['4 BEAT / EXIT','es el RELOOP/EXIT de esta controladora: con el loop sonando, lo cierra y la canción sigue normal. Sin loop, hace uno automático de 4 beats.']]}};
+ gen:{btns:[{k:'in',top:'IN',sub:'IN ADJUST'},{k:'out',top:'OUT',sub:'OUT ADJUST'},{k:'ex',top:'RELOOP/EXIT',sub:'ACTIVE'}],call:1,
+   list:[['IN','marca dónde empieza el loop. Con SHIFT (IN ADJUST) mueves ese inicio.'],['OUT','marca dónde termina y activa el loop: la canción empieza a repetirse. Con SHIFT (OUT ADJUST) mueves el final.'],
+     ['RELOOP/EXIT','con el loop sonando, sales y la canción sigue normal. Si lo oprimes otra vez, vuelves a entrar al último loop.'],['◀ 1/2X','con el loop activo, lo corta a la mitad: 8 → 4 → 2 beats.'],['▶ 2X','con el loop activo, lo duplica: 4 → 8 → 16 beats.']]}};
 function hwPanel(m){const h=HW[m];
   return `<div class="hwp"><div class="hwrow">${h.btns.map((b,i)=>`${i?'<i class="hwln"></i>':''}<div class="hwb" data-b="${b.k}"><span class="hwt">${b.top}</span><button class="hwbtn ${b.ring?'ring':''}" tabindex="-1" aria-hidden="true">${b.ring?'4':''}</button><span class="hws">${b.sub}</span><em class="hwn">${i+1}</em></div>`).join('')}<i class="hwln end"></i><span class="hwlp">LOOP</span></div>
     ${h.call?`<div class="hwcall"><span class="hwt">CUE/LOOP CALL</span><div class="hwcr"><div class="hwb sm" data-b="half"><button class="hwbtn sq" tabindex="-1" aria-hidden="true">◀</button><span class="hws">1/2X</span><em class="hwn">4</em></div><span class="hwmid">LOOP</span><div class="hwb sm" data-b="dbl"><button class="hwbtn sq" tabindex="-1" aria-hidden="true">▶</button><span class="hws">2X</span><em class="hwn">5</em></div></div></div>`:''}
     <i class="hwfinger" aria-hidden="true"></i></div>`}
 function hwList(m){return `<ol class="hwlist">${HW[m].list.map(([b,t])=>`<li><span><b>${b}</b> ${t}</span></li>`).join('')}</ol>`}
-function loopDemoHTML(){return `<div class="wide hw"><div class="row" style="justify-content:space-between;align-items:center"><h4 style="margin:0">Así se ve en tu controladora</h4>
-  <div class="seg" id="hwm"><button class="on" data-m="flx4">DDJ-FLX4</button><button data-m="grv6">DDJ-GRV6</button></div></div>
-  <p style="margin:8px 0 0">El botón para salir del loop se llama <b>RELOOP/EXIT</b> en la mayoría de controladoras y en Rekordbox. En algunas, como la FLX4, aparece como <b>4 BEAT/EXIT</b>, pero hace lo mismo.</p>
+function loopDemoHTML(){return `<div class="wide hw"><h4 style="margin:0">Así se ve en tu controladora</h4>
   <div class="hwgrid"><div><div class="hwstage" id="hwstage"></div>
     <div class="hwwave"><canvas id="hwcv"></canvas></div>
     <div class="hwcap"><b id="hwstep">1</b><span id="hwtxt">Mira la animación</span><button class="btn" id="hwreplay" style="min-height:36px" aria-label="Ver otra vez">↺</button></div></div>
   <div id="hwlist"></div></div></div>`}
 function initLoopDemo(){
-  let m='flx4',my=gen,t=0,last=performance.now(),pos=0,N=64;const E=energy(SONGS.A),start=8*16,BEAT=.484,SPS=4/BEAT,END=16;
+  let m='gen',my=gen,t=0,last=performance.now(),pos=0,N=64;const E=energy(SONGS.A),start=8*16,BEAT=.484,SPS=4/BEAT,END=16;
   const draw=()=>{$('#hwstage').innerHTML=hwPanel(m);$('#hwlist').innerHTML=hwList(m)};draw();
   const restart=()=>{t=0;pos=start};restart();
-  document.querySelectorAll('#hwm button').forEach(b=>b.onclick=()=>{m=b.dataset.m;document.querySelectorAll('#hwm button').forEach(x=>x.classList.toggle('on',x===b));draw();restart()});
   $('#hwreplay').onclick=restart;
-  const nm=k=>m==='grv6'?{half:'IN · 1/2X',dbl:'OUT · 2X'}[k]:{half:'◀ 1/2X',dbl:'▶ 2X'}[k];
-  const key=k=>m==='grv6'?{half:'in',dbl:'out'}[k]:k;
+  const nm=k=>({half:'◀ 1/2X',dbl:'▶ 2X'}[k]);
+  const key=k=>k;
   // guion: [segundo, número, texto, botón, tamaño del loop en pasos (null = sin loop)]
   const S=()=>[[0,1,'La canción suena normal.',null,null],
     [1.9,1,'Oprime IN donde quieres que empiece el loop.','in',null],
@@ -894,7 +888,7 @@ fx:[{q:'¿Qué hace el SPIRAL?',o:['Repite el sonido igual siempre','Repite y ca
  {q:'Una partición de 1/2 repite el eco cada…',o:['Medio compás','Un compás completo','Un octavo de tiempo'],a:0,w:'1 = compás completo, 1/2 = medio compás, 1/8 = muy rápido.'},
  {q:'Los efectos sirven para…',o:['Cambiar la tonalidad para siempre','Crear transiciones, tensión y rellenar espacios','Organizar la música'],a:1,w:'Modifican el sonido de forma temporal.'}]};
 
-/* ---------- MIDI: Pioneer DDJ-FLX4 y otras controladoras ---------- */
+/* ---------- MIDI: controladoras Pioneer ---------- */
 const CTRL=[['d0.play','Play del deck 1'],['d0.cue','CUE del deck 1'],['d0.high','HIGH del deck 1'],['d0.mid','MID del deck 1'],['d0.low','LOW del deck 1'],['d0.filter','FILTER (CFX) del deck 1'],['d0.vol','Fader de volumen del deck 1'],['d0.tempo','Tempo del deck 1'],
  ['d0.in','LOOP IN del deck 1'],['d0.out','LOOP OUT del deck 1'],['d0.half','Loop 1/2X del deck 1'],['d0.dbl','Loop 2X del deck 1'],['d0.exit','RELOOP/EXIT del deck 1'],
  ['d0.hc1','Pad 1 (Hot Cue A) del deck 1'],['d0.hc2','Pad 2 (Hot Cue B) del deck 1'],['d0.hc3','Pad 3 (Hot Cue C) del deck 1'],['d0.hc4','Pad 4 (Hot Cue D) del deck 1'],['fx.on','BEAT FX ON/OFF'],['fx.lev','BEAT FX LEVEL/DEPTH'],
