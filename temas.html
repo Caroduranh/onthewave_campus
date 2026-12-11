@@ -470,6 +470,12 @@ function Track(song,opts={}){
   d.kill=()=>{d.stop();try{d.vol.disconnect()}catch(e){}};
   return d;
 }
+function rbGrid(g,W,H,start,span,max=1e9){ // grid estilo Rekordbox: línea por beat y línea roja en el primer beat de cada compás
+  for(let s=Math.max(0,Math.ceil(start/4)*4);s<start+span&&s<=max;s+=4){const x=Math.round((s-start)/span*W)+.5,bar=s%16===0;
+    if(bar){g.fillStyle='rgba(232,48,58,.85)';g.fillRect(x-.75,0,1.5,H);g.beginPath();g.moveTo(x-5,0);g.lineTo(x+5,0);g.lineTo(x,6);g.fill();g.beginPath();g.moveTo(x-5,H);g.lineTo(x+5,H);g.lineTo(x,H-6);g.fill();
+      if(x>36){g.font='700 10px Inter,sans-serif';g.fillStyle='rgba(255,255,255,.85)';g.fillText(String(s/16+1),x+4,11)}}
+    else{g.fillStyle='rgba(255,255,255,.28)';g.fillRect(x-.5,0,1,H)}}}
+function rbHead(g,W,H){g.fillStyle='rgba(255,255,255,.18)';g.fillRect(W/2-3,0,6,H);g.fillStyle='#fff';g.fillRect(W/2-1,0,2,H)}
 /* dibujo estilo Rekordbox: onda espejada; azul atrás, naranja en medio, blanco adelante */
 function drawWave(cv,tr,o={}){const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(!W)return;
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
@@ -485,8 +491,7 @@ function drawWave(cv,tr,o={}){const W=cv.clientWidth,H=cv.clientHeight,dpr=devic
   if(o.loop){const x1=X(o.loop[0]),x2=X(o.loop[1]);g.fillStyle='rgba(214,177,106,.22)';g.fillRect(x1,0,x2-x1,H);g.fillStyle='#D6B16A';g.fillRect(x1,0,2,H);g.fillRect(x2-2,0,2,H);if(zoom){g.font='700 11px Inter,sans-serif';g.fillText('LOOP',x1+5,13)}}
   (o.marks||[]).forEach(m=>{const x=X(m.s);if(x<-20||x>W+20)return;g.fillStyle=m.c;g.fillRect(x-1,0,2,H);g.beginPath();g.moveTo(x-6,0);g.lineTo(x+6,0);g.lineTo(x,8);g.fill();
     if(m.l){g.font='700 10px Inter,sans-serif';const w=g.measureText(m.l).width+8;g.fillRect(x+3,H-16,w,14);g.fillStyle='#07080d';g.fillText(m.l,x+7,H-5)}});
-  if(zoom){g.strokeStyle='rgba(255,255,255,.18)';for(let s=Math.ceil(start/4)*4;s<start+span;s+=4){const x=(s-start)/span*W;g.lineWidth=s%16===0?1.5:.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H*.12);g.moveTo(x,H*.88);g.lineTo(x,H);g.stroke()}
-    g.fillStyle='#C8202A';g.fillRect(W/2-1,0,2,H)}
+  if(zoom){rbGrid(g,W,H,start,span,N);rbHead(g,W,H)}
   else{let b=0;g.font='600 11px Inter,sans-serif';for(const [n,len] of tr.song.sec){const x=b*16/N*W;g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x,H-14,1,14);g.fillStyle='rgba(255,255,255,.75)';if(len*16/N*W>44)g.fillText(n,x+4,H-4);b+=len}
     const x=pos/N*W;g.fillStyle='#C8202A';g.fillRect(x-1,0,2,H)}}
 function onda(){
@@ -814,11 +819,11 @@ function initLoopDemo(){
       const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#07080d';g.fillRect(0,0,W,H);const s0=pos-N/2,cy=H/2,X=s=>(s-s0)/N*W;
       if(act){g.fillStyle='rgba(214,177,106,.24)';g.fillRect(X(inAt),0,X(inAt+len)-X(inAt),H)}
       [['#2f6df6',0,1],['#f59e0b',1,.78],['#f5f5f4',2,.42]].forEach(([c,i,sc2])=>{g.fillStyle=c;for(let x=0;x<W;x+=2){const s=Math.floor(s0+x/W*N);if(s<0||s>=E.length)continue;const h=E[s][i]*sc2*H*.44;g.fillRect(x,cy-h,1.5,h*2)}});
-      g.fillStyle='rgba(255,255,255,.25)';for(let s=Math.ceil(s0/4)*4;s<s0+N;s+=4)g.fillRect(X(s),0,1,s%16?5:9);
+      rbGrid(g,W,H,s0,N,E.length);
       const mk=(s,l)=>{const x=X(s);g.fillStyle='#D6B16A';g.fillRect(x-1,0,2,H);g.font='800 10px Archivo,sans-serif';const w=g.measureText(l).width+8,bx=l==='IN'?x-w+1:x-1;g.fillRect(bx,H-14,w,14);g.fillStyle='#1a1408';g.fillText(l,bx+4,H-3.5)};
       if(inAt!==null&&(act||t<3.9))mk(inAt,'IN');
       if(act){mk(inAt+len,'OUT');const b=len/4,txt=b>=1?b+(b===1?' beat':' beats'):'1/'+(4/len)+' beat';g.font='800 12px Archivo,sans-serif';g.fillStyle='#D6B16A';const tw=g.measureText(txt).width;g.fillText(txt,Math.max(4,Math.min(W-tw-4,(X(inAt)+X(inAt+len))/2-tw/2)),14)}
-      g.fillStyle='#C8202A';g.fillRect(W/2-1,0,2,H)}
+      rbHead(g,W,H)}
     requestAnimationFrame(loop)};
   loop();
 }
