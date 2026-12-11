@@ -116,6 +116,13 @@ input[type=range]{width:100%;accent-color:var(--gold);height:44px}
 .k input{writing-mode:vertical-lr;direction:rtl;width:44px;height:130px}
 .k .n{font-size:12px;font-weight:600}
 .k .v{font-size:12px;color:var(--mut);white-space:nowrap}
+.kn{position:relative;width:62px;height:62px;border-radius:50%;cursor:ns-resize;touch-action:none;outline:none}
+.kn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.kn .cap{position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4d58,#1b1d24 70%);box-shadow:0 3px 8px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.18)}
+.kn .ptr{position:absolute;left:50%;top:9px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:#fff;transform-origin:50% 22px}
+.kn:focus-visible .cap{box-shadow:0 0 0 2px var(--gold)}
+.kn.q .cap{box-shadow:0 0 0 2px rgba(214,177,106,.5),0 3px 8px rgba(0,0,0,.6)}
+.k input.knin{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 .kill{border:1px solid var(--line);background:transparent;border-radius:8px;min-height:32px;font-size:12px;padding:0 8px}
 .kill.on{background:var(--red);border-color:var(--red);color:#fff}
 .fig{position:relative;height:150px;border-radius:12px;background:#0a0c14;overflow:hidden;margin-top:10px}
@@ -530,7 +537,7 @@ const QE=[{q:'¿Qué controla la perilla LOW?',o:['Voces y synths','Graves: kick
  {q:'En un EQ swap…',o:['Subes los graves de las dos canciones','Quitas frecuencias de una mientras metes las de la otra','Apagas una canción de golpe'],a:1,w:'Así no chocan los kicks ni los bajos y la mezcla suena limpia.'}];
 function deckUI(n,name){return `<div class="deck"><div class="dh"><b>Deck ${name}</b><button class="btn play" data-play="${n}" data-midi="d${n}.play">▶ Play</button></div>
   <div class="eq">${['high','mid','low'].map(b=>`<div class="k"><span class="n" style="color:var(--${b==='high'?'hi':b})">${b.toUpperCase()}</span><input type="range" min="-30" max="6" step="1" value="0" data-center="0" data-d="${n}" data-b="${b}" data-midi="d${n}.${b}" aria-label="${b} deck ${name}"><span class="v" id="v${n}${b}">0 dB</span><button class="kill" data-k="${n}${b}">Kill</button></div>`).join('')}
-  <div class="k"><span class="n">FILTER</span><input type="range" min="-100" max="100" value="0" data-d="${n}" data-b="filter" data-midi="d${n}.filter" aria-label="filter deck ${name}"><span class="v" id="v${n}filter">abierto</span><span class="lbl" style="font-size:11px;text-align:center">↑ HPF<br>↓ LPF</span></div></div>
+  <div class="k"><span class="n">FILTER</span><input type="range" min="-100" max="100" value="0" data-center="0" data-d="${n}" data-b="filter" data-midi="d${n}.filter" aria-label="filter deck ${name}"><span class="v" id="v${n}filter">abierto</span><span class="lbl" style="font-size:11px;text-align:center">↑ HPF<br>↓ LPF</span></div></div>
   <div class="fig"><canvas id="cv${n}"></canvas></div></div>`}
 function eq(){
   return `<div class="lh"><h2>EQ y filtros</h2><p>La EQ divide la música en 3 zonas. Cada perilla controla una parte del sonido y el filtro "recorta" las ondas que no quieres que pasen.</p></div>
@@ -541,12 +548,33 @@ function eq(){
       <input type="range" id="volA" min="0" max="100" value="100" aria-label="Volumen deck A" data-midi="d0.vol"><input type="range" id="volB" min="0" max="100" value="0" aria-label="Volumen deck B" data-midi="d1.vol"></div>
       <div class="lbl" style="margin-top:8px">Crossfader</div><input type="range" id="xf" min="0" max="100" value="50" aria-label="Crossfader" data-midi="xf">
       <div class="alert" id="clash" hidden></div></div>
-    <div class="card"><h3>Reto: tu primer EQ swap</h3><p>Pon a sonar los dos decks y sigue los pasos. Si los bajos chocan, te aviso.</p>
-      <ol class="steps" id="steps"><li>Dale play al Deck A y al Deck B</li><li>En el Deck B baja el LOW (o dale Kill)</li><li>Sube el volumen del Deck B</li><li>En un solo movimiento: baja el LOW de A y sube el LOW de B</li><li>Baja el volumen del Deck A: ¡mezcla terminada!</li></ol></div>
+    <div class="card"><h3>Reto: EQ swap paso a paso</h3><p>Mientras le quitas frecuencias a la canción A, le dejas espacio a las de la canción B. Gira las perillas (arrastra hacia arriba o abajo; doble clic las regresa al centro) y sigue los pasos en orden.</p>
+      <ol class="steps" id="steps"><li>Dale play al Deck A con su EQ al centro (HIGH, MID y LOW a las 12) y el volumen arriba</li>
+        <li>Prepara el Deck B: HIGH y MID a 1/4, LOW todo abajo. Dale play y sube su volumen</li>
+        <li>Intercambia los HIGH: sube el HIGH de B al centro y baja el de A a 1/4</li>
+        <li>Intercambia los MID: sube el MID de B al centro y baja el de A a 1/4</li>
+        <li>Quita todo el LOW del Deck A</li>
+        <li>Espera un compás sin bajo y sube el LOW de B al centro <span id="swbar" class="lbl"></span></li>
+        <li>Baja el volumen del Deck A: ¡mezcla terminada!</li></ol>
+      <div class="alert" id="swmsg" hidden></div><div class="row" style="margin-top:10px"><button class="btn" id="swreset">↺ Empezar de nuevo</button></div></div>
     ${quiz('eq',QE)}
   </div>`;
 }
+function knobify(inp,col){const mn=+inp.min,mx=+inp.max,c=inp.dataset.center!==undefined?+inp.dataset.center:(mn+mx)/2;
+  const ang=v=>v<=c?-135*(c-v)/(c-mn):135*(v-c)/(mx-c),val=a=>a<=0?c-(c-mn)*(-a/135):c+(mx-c)*(a/135);
+  const k=document.createElement('div');k.className='kn';k.tabIndex=0;k.setAttribute('role','slider');k.setAttribute('aria-label',inp.getAttribute('aria-label')||'');
+  const R=26,arc=(a0,a1)=>{const p=a=>[31+R*Math.sin(a*Math.PI/180),31-R*Math.cos(a*Math.PI/180)],[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0}A${R} ${R} 0 ${Math.abs(a1-a0)>180?1:0} ${a1>a0?1:0} ${x1} ${y1}`};
+  k.innerHTML=`<svg viewBox="0 0 62 62"><path d="${arc(-135,135)}" stroke="rgba(255,255,255,.12)" stroke-width="4" fill="none" stroke-linecap="round"/><path class="val" stroke="${col}" stroke-width="4" fill="none" stroke-linecap="round"/><line x1="31" y1="1" x2="31" y2="6" stroke="rgba(255,255,255,.5)" stroke-width="2"/></svg><div class="cap"></div><div class="ptr"></div>`;
+  inp.classList.add('knin');inp.before(k);
+  const draw=()=>{const a=ang(+inp.value);k.querySelector('.ptr').style.transform=`rotate(${a}deg)`;const v=k.querySelector('.val');if(Math.abs(a)<2)v.setAttribute('d','');else v.setAttribute('d',a<0?arc(a,0):arc(0,a));k.setAttribute('aria-valuenow',inp.value)};
+  const set=a=>{a=Math.max(-135,Math.min(135,a));let v=Math.round(val(a));if(Math.abs(a)<6)v=c;if(+inp.value!==v){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}))}draw()};
+  let y0=0,a0=0;k.onpointerdown=e=>{k.setPointerCapture(e.pointerId);y0=e.clientY;a0=ang(+inp.value);k.focus();e.preventDefault()};
+  k.onpointermove=e=>{if(!k.hasPointerCapture(e.pointerId))return;set(a0+(y0-e.clientY)*1.6)};
+  k.ondblclick=()=>set(0);k.onwheel=e=>{e.preventDefault();set(ang(+inp.value)-Math.sign(e.deltaY)*10)};
+  k.onkeydown=e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();set(ang(+inp.value)+10)}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();set(ang(+inp.value)-10)}};
+  inp.addEventListener('input',draw);draw();return{draw,ang:()=>ang(+inp.value),k}}
 function bindEq(){
+  document.querySelectorAll('.eq input').forEach(i=>{const b=i.dataset.b;knobify(i,b==='filter'?'#D6B16A':`var(--${b==='high'?'hi':b})`)});
   const A=Deck({bpm:124,root:55,style:'a',vol:1}),B=Deck({bpm:124,root:55,style:'b',vol:0});decks.push(A,B);const D=[A,B];
   spectrum($('#cv0'),A.an);spectrum($('#cv1'),B.an);
   const st={low:[0,0],kill:{}};let stepI=0;
@@ -561,13 +589,28 @@ function bindEq(){
   const vol=(d,v)=>d.vol.gain.setTargetAtTime(v,ac().currentTime,.03);
   const mixv=()=>{const x=$('#xf').value/100;vol(A,$('#volA').value/100*Math.min(1,2*(1-x)));vol(B,$('#volB').value/100*Math.min(1,2*x));check()};
   $('#volA').oninput=$('#volB').oninput=$('#xf').oninput=mixv;
+  const BAR=4*60/124,angOf=(n,b)=>{if(st.kill[n+b])return -135;const i=document.querySelector(`[data-d="${n}"][data-b="${b}"]`),v=+i.value;return v<=0?-135*(-v)/30:135*v/6};
+  const C=a=>Math.abs(a)<22,Q=a=>a>=-108&&a<=-40,OFF=a=>a<=-118;let tOff=0,bUpOk=false,prevBC=false,fastT=0,my=gen;
   function check(){const x=$('#xf').value/100,va=$('#volA').value/100*Math.min(1,2*(1-x)),vb=$('#volB').value/100*Math.min(1,2*x),la=lowOf(0),lb=lowOf(1),cl=$('#clash');
     const clash=A.playing&&B.playing&&va>.35&&vb>.35&&la>-10&&lb>-10;
     cl.hidden=!(A.playing&&B.playing&&va>.35&&vb>.35);cl.className='alert '+(clash?'bad':'good');cl.textContent=clash?'¡Chocan los bajos! Baja el LOW de uno de los dos decks.':'Los bajos no chocan: la mezcla suena limpia.';
-    const s=[A.playing&&B.playing,lb<=-15,vb>.6,la<=-15&&lb>-6,va<.1&&vb>.6];
-    while(stepI<s.length&&s[stepI])stepI++;
-    document.querySelectorAll('#steps li').forEach((li,i)=>li.classList.toggle('ok',i<stepI));
-    if(stepI===s.length)$('#steps').lastElementChild.textContent='Baja el volumen del Deck A: ¡mezcla terminada! ✓'}
+    const g=(n,b)=>angOf(n,b),now=ac().currentTime,msg=$('#swmsg');let warn='';
+    const bc=C(g(1,'low'));if(bc&&!prevBC&&stepI===5){if(now-tOff>=BAR)bUpOk=true;else fastT=now}prevBC=bc;if(stepI===5&&fastT&&now-fastT<4&&!bUpOk)warn='¡Muy rápido! Espera un compás completo sin bajo antes de subir el LOW de B. Bájalo y vuelve a intentarlo.';
+    const s=[()=>A.playing&&C(g(0,'high'))&&C(g(0,'mid'))&&C(g(0,'low'))&&va>.6,
+      ()=>B.playing&&Q(g(1,'high'))&&Q(g(1,'mid'))&&OFF(g(1,'low'))&&vb>.5,
+      ()=>C(g(1,'high'))&&g(0,'high')<=-40,
+      ()=>C(g(1,'mid'))&&g(0,'mid')<=-40,
+      ()=>OFF(g(0,'low'))&&OFF(g(1,'low')),
+      ()=>bUpOk&&bc,
+      ()=>va<.1&&vb>.5];
+    let moved=false;while(stepI<s.length&&s[stepI]()){stepI++;moved=true;if(stepI===5){tOff=now;bUpOk=false}}
+    if(!warn&&stepI>=1&&stepI<5&&B.playing&&vb>.3&&!OFF(g(1,'low')))warn='El LOW de B todavía va todo abajo: si lo subes ahora chocan los bajos.';
+    if(!warn&&stepI===2&&!C(g(1,'mid'))&&C(g(1,'mid'))===false&&g(1,'mid')>-40&&!C(g(1,'high')))warn='Vamos perilla por perilla: primero los HIGH, después los MID.';
+    msg.hidden=!warn&&stepI<s.length;msg.className='alert '+(warn?'bad':'good');msg.textContent=warn||(stepI===s.length?'¡EQ swap completo! La canción B quedó con su EQ al centro y la A salió sin chocar.':'');
+    document.querySelectorAll('#steps li').forEach((li,i)=>{li.classList.toggle('ok',i<stepI);li.classList.toggle('on',i===stepI)});
+    if(stepI===5){const b=Math.min(4,Math.floor((now-tOff)/(60/124))+1);$('#swbar').textContent=now-tOff>=BAR?'· ¡ya! sube el LOW de B':'· cuenta: '+'1 2 3 4'.split(' ').slice(0,b).join(' ')}else $('#swbar').textContent=''}
+  const tk=setInterval(()=>{if(my!==gen||!document.contains($('#steps')||document.body))return clearInterval(tk);if(stepI===5)check()},120);
+  $('#swreset').onclick=()=>{stepI=0;tOff=0;bUpOk=false;fastT=0;check()};
   bindQuiz('eq',QE);
 }
 
@@ -1457,7 +1500,8 @@ camelot:`<div class="sg"><div><h4>Tonalidad</h4><p>Es el centro musical de una c
 <div class="tip"><h4>Camelot y energía</h4><p>Camelot te da compatibilidad armónica y te ayuda a mezclar limpio. La energía da el impacto emocional y controla la pista. Pero la energía no es solo Camelot: depende de la intensidad, el groove, la percusión, la tensión y la dinámica.</p></div></div>`,
 eq:`<div class="sg"><div><h4>¿Cómo funciona la EQ?</h4><p>Divide la música en 3 zonas y cada perilla controla una parte del sonido:</p>
 <ul class="kv"><li><b style="color:var(--low)">LOW</b> graves, kick, bajo</li><li><b style="color:var(--mid)">MID</b> voces, synths, cuerpo</li><li><b style="color:var(--hi)">HIGH</b> hats, brillo, detalles</li></ul></div>
-<div><h4>Transición con EQ: el EQ swap</h4><p>La idea es quitar frecuencias de una canción mientras introduces las de la otra. Así evitas que los sonidos choquen: no chocan los kicks, no chocan los bajos y la mezcla suena limpia.</p></div>
+<div><h4>Transición con EQ: el EQ swap</h4><p>Con la EQ le vamos dejando espacio a las frecuencias de la canción que entra: lo que le quitas a la A, se lo das a la B. Así no chocan los kicks ni los bajos y la mezcla suena limpia.</p>
+<ul class="kv"><li><b>1</b> Canción A con la EQ al centro</li><li><b>2</b> La B entra con HIGH y MID a 1/4 y sin LOW</li><li><b>3</b> Intercambias los HIGH: sube B, baja A</li><li><b>4</b> Intercambias los MID</li><li><b>5</b> Quitas todo el LOW de A, esperas un compás y subes el LOW de B</li></ul></div>
 <div><h4>¿Cómo funciona el FILTER?</h4><p>Hace un "corte" de ondas: decide qué frecuencias pasan y cuáles desaparecen.</p>
 <ul class="kv"><li><b>A la derecha · HIGH PASS</b> se cortan los graves; quedan medios y agudos. Suena más brillante, ligero y delgado</li><li><b>A la izquierda · LOW PASS</b> se cortan los agudos; quedan graves y medios. Suena más oscuro, profundo y "cerrado"</li></ul></div></div>`,
 fx:`<div class="sg"><div><h4>¿Qué son los efectos?</h4><p>Los efectos (FX) modifican temporalmente el sonido de una canción. Sirven para crear transiciones, generar tensión, rellenar espacios y hacer la mezcla más creativa.</p></div>
