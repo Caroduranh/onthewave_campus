@@ -558,11 +558,11 @@ function loops(){
   return `<div class="lh"><h2>Loops</h2><p>Un loop repite una parte de la canción una y otra vez. Marca el inicio con IN, el final con OUT y cambia su tamaño con 1/2 y X2.</p></div>
   <div class="stage">
     ${miniDeck('lp','Canción A',`<div class="lpinfo"><span class="lbl">Loop</span><b id="lpsz">Apagado</b></div>
-      <div class="lpbtns"><button class="lpb" id="lpin" data-midi="d0.in">IN</button><button class="lpb" id="lpout" data-midi="d0.out">OUT</button><button class="lpb" id="lphalf" data-midi="d0.half">1/2</button><button class="lpb" id="lpdbl" data-midi="d0.dbl">X2</button><button class="lpb ex" id="lpexit" data-midi="d0.exit">4 BEAT/EXIT</button></div>
+      <div class="lpbtns"><button class="lpb" id="lpin" data-midi="d0.in">IN</button><button class="lpb" id="lpout" data-midi="d0.out">OUT</button><button class="lpb" id="lphalf" data-midi="d0.half">1/2</button><button class="lpb" id="lpdbl" data-midi="d0.dbl">X2</button><button class="lpb ex" id="lpexit" data-midi="d0.exit">RELOOP/EXIT</button></div>
       <div class="rbbtns"><button class="rbplay" id="lpplay" data-midi="d0.play" aria-label="Play">▶</button></div>`)}
     <div class="card"><h3>Reto: tu primer loop</h3>
-      <p>Los botones son los mismos de la DDJ-FLX4 y caen siempre en el tiempo, como en Rekordbox con el quantize encendido. Escucha cómo cambia la energía cuando el loop se hace más corto.</p>
-      ${stepsUI('lpsteps',['Dale PLAY a la canción','Marca IN y después OUT: el loop queda activo','Duplícalo con X2 hasta que tenga 8 beats o más','Redúcelo con 1/2 hasta 1 beat o menos: sube la energía','Cierra el loop con 4 BEAT/EXIT: la canción sigue normal'])}
+      <p>Los botones caen siempre en el tiempo, como en Rekordbox con el quantize encendido. Escucha cómo cambia la energía cuando el loop se hace más corto.</p>
+      ${stepsUI('lpsteps',['Dale PLAY a la canción','Marca IN y después OUT: el loop queda activo','Duplícalo con X2 hasta que tenga 8 beats o más','Redúcelo con 1/2 hasta 1 beat o menos: sube la energía','Sal del loop con RELOOP/EXIT: la canción sigue normal'])}
       <div class="alert" id="lpal" hidden style="margin-top:10px"></div></div>
     ${quiz('loops',QX.loops)}
   </div>`;
@@ -586,7 +586,8 @@ function bindLoops(){
     if(len<=4&&f<1&&markStep('lpsteps',3))say('lpal','good','¿Sentiste cómo sube la energía? Así se arman los redobles antes de un drop.')};
   $('#lpdbl').onclick=()=>resize(2);$('#lphalf').onclick=()=>resize(.5);
   $('#lpexit').onclick=()=>{if(A.loop){A.loop=null;if(markStep('lpsteps',4))say('lpal','good','¡Listo! Saliste del loop y la canción siguió en el tiempo.')}
-    else{const a=Math.floor(A.pos()/4)*4;A.loop=[a,a+16];saved=A.loop.slice();lin=null;say('lpal','good','Loop automático de 4 beats. Oprime 4 BEAT/EXIT otra vez para cerrarlo.')}};
+    else if(saved){A.loop=saved.slice();lin=null;const p=A.pos();if(A.playing&&(p<A.loop[0]||p>=A.loop[1]))A.play(A.loop[0]);say('lpal','good','RELOOP: volviste a entrar al último loop. Oprime RELOOP/EXIT otra vez para salir.')}
+    else say('lpal','bad','Todavía no hay loop. Créalo primero con IN y OUT.')};
   loop();bindQuiz('loops',QX.loops);
 }
 
@@ -757,10 +758,10 @@ function bindFx(){
 const HW={
  flx4:{name:'DDJ-FLX4',btns:[{k:'in',top:'IN',sub:'IN ADJ'},{k:'out',top:'OUT',sub:'OUT ADJ'},{k:'ex',top:'4 BEAT/EXIT',sub:'ACTIVE',ring:1}],call:1,
    list:[['IN','marca dónde empieza el loop. Con SHIFT (IN ADJ) mueves ese inicio.'],['OUT','marca dónde termina y activa el loop: la canción empieza a repetirse. Con SHIFT (OUT ADJ) mueves el final.'],
-     ['4 BEAT/EXIT','sin loop, hace un loop automático de 4 beats. Con el loop sonando, lo cierra y la canción sigue normal.'],['◀ 1/2X','(CUE/LOOP CALL) con el loop activo, lo corta a la mitad: 8 → 4 → 2 beats.'],['▶ 2X','(CUE/LOOP CALL) con el loop activo, lo duplica: 4 → 8 → 16 beats.']]},
+     ['4 BEAT/EXIT','es el RELOOP/EXIT de la FLX4: con el loop sonando, lo cierra y la canción sigue normal. Sin loop, hace uno automático de 4 beats.'],['◀ 1/2X','(CUE/LOOP CALL) con el loop activo, lo corta a la mitad: 8 → 4 → 2 beats.'],['▶ 2X','(CUE/LOOP CALL) con el loop activo, lo duplica: 4 → 8 → 16 beats.']]},
  grv6:{name:'DDJ-GRV6',btns:[{k:'in',top:'IN · 1/2X',sub:'IN ADJUST'},{k:'out',top:'OUT · 2X',sub:'OUT ADJUST / RELOOP'},{k:'ex',top:'4 BEAT / EXIT',sub:'ACTIVE',ring:1}],call:0,
    list:[['IN · 1/2X','marca dónde empieza el loop. Con el loop activo, lo corta a la mitad.'],['OUT · 2X','marca dónde termina y activa el loop. Con el loop activo, lo duplica.'],
-     ['4 BEAT / EXIT','sin loop, hace un loop automático de 4 beats. Con el loop sonando, lo cierra y la canción sigue normal.']]}};
+     ['4 BEAT / EXIT','es el RELOOP/EXIT de esta controladora: con el loop sonando, lo cierra y la canción sigue normal. Sin loop, hace uno automático de 4 beats.']]}};
 function hwPanel(m){const h=HW[m];
   return `<div class="hwp"><div class="hwrow">${h.btns.map((b,i)=>`${i?'<i class="hwln"></i>':''}<div class="hwb" data-b="${b.k}"><span class="hwt">${b.top}</span><button class="hwbtn ${b.ring?'ring':''}" tabindex="-1" aria-hidden="true">${b.ring?'4':''}</button><span class="hws">${b.sub}</span><em class="hwn">${i+1}</em></div>`).join('')}<i class="hwln end"></i><span class="hwlp">LOOP</span></div>
     ${h.call?`<div class="hwcall"><span class="hwt">CUE/LOOP CALL</span><div class="hwcr"><div class="hwb sm" data-b="half"><button class="hwbtn sq" tabindex="-1" aria-hidden="true">◀</button><span class="hws">1/2X</span><em class="hwn">4</em></div><span class="hwmid">LOOP</span><div class="hwb sm" data-b="dbl"><button class="hwbtn sq" tabindex="-1" aria-hidden="true">▶</button><span class="hws">2X</span><em class="hwn">5</em></div></div></div>`:''}
@@ -768,6 +769,7 @@ function hwPanel(m){const h=HW[m];
 function hwList(m){return `<ol class="hwlist">${HW[m].list.map(([b,t])=>`<li><span><b>${b}</b> ${t}</span></li>`).join('')}</ol>`}
 function loopDemoHTML(){return `<div class="wide hw"><div class="row" style="justify-content:space-between;align-items:center"><h4 style="margin:0">Así se ve en tu controladora</h4>
   <div class="seg" id="hwm"><button class="on" data-m="flx4">DDJ-FLX4</button><button data-m="grv6">DDJ-GRV6</button></div></div>
+  <p style="margin:8px 0 0">El botón para salir del loop se llama <b>RELOOP/EXIT</b> en la mayoría de controladoras y en Rekordbox. En algunas, como la FLX4, aparece como <b>4 BEAT/EXIT</b>, pero hace lo mismo.</p>
   <div class="hwgrid"><div><div class="hwstage" id="hwstage"></div>
     <div class="hwwave"><canvas id="hwcv"></canvas></div>
     <div class="hwcap"><b id="hwstep">1</b><span id="hwtxt">Mira la animación</span><button class="btn" id="hwreplay" style="min-height:36px" aria-label="Ver otra vez">↺</button></div></div>
@@ -783,7 +785,7 @@ function initLoopDemo(){
     [1.9,1,'1 · Oprime IN donde quieres que empiece el loop.','in','in'],
     [3.9,2,'2 · Oprime OUT: el loop se activa y los botones se encienden.','out','out'],
     [4.4,3,'3 · La aguja llega al OUT y salta al IN, una y otra vez.',null,null],
-    [10.2,4,'4 · Oprime 4 BEAT/EXIT para cerrar el loop.','ex','ex'],
+    [10.2,4,'4 · Oprime RELOOP/EXIT para salir del loop.','ex','ex'],
     [10.7,5,'5 · Listo: la canción sigue normal desde ahí.',null,null],[13.5,0,'',null,null]];
   const tl=t=>{let s=S[0];for(const x of S)if(t>=x[0])s=x;return s};
   const finger=(k,press)=>{const f=document.querySelector('#hwstage .hwfinger'),st=$('#hwstage');if(!f)return;
@@ -880,7 +882,7 @@ fx:[{q:'¿Qué hace el SPIRAL?',o:['Repite el sonido igual siempre','Repite y ca
 
 /* ---------- MIDI: Pioneer DDJ-FLX4 y otras controladoras ---------- */
 const CTRL=[['d0.play','Play del deck 1'],['d0.cue','CUE del deck 1'],['d0.high','HIGH del deck 1'],['d0.mid','MID del deck 1'],['d0.low','LOW del deck 1'],['d0.filter','FILTER (CFX) del deck 1'],['d0.vol','Fader de volumen del deck 1'],['d0.tempo','Tempo del deck 1'],
- ['d0.in','LOOP IN del deck 1'],['d0.out','LOOP OUT del deck 1'],['d0.half','Loop 1/2X del deck 1'],['d0.dbl','Loop 2X del deck 1'],['d0.exit','4 BEAT/EXIT del deck 1'],
+ ['d0.in','LOOP IN del deck 1'],['d0.out','LOOP OUT del deck 1'],['d0.half','Loop 1/2X del deck 1'],['d0.dbl','Loop 2X del deck 1'],['d0.exit','RELOOP/EXIT del deck 1'],
  ['d0.hc1','Pad 1 (Hot Cue A) del deck 1'],['d0.hc2','Pad 2 (Hot Cue B) del deck 1'],['d0.hc3','Pad 3 (Hot Cue C) del deck 1'],['d0.hc4','Pad 4 (Hot Cue D) del deck 1'],['fx.on','BEAT FX ON/OFF'],['fx.lev','BEAT FX LEVEL/DEPTH'],
  ['d1.play','Play del deck 2'],['d1.high','HIGH del deck 2'],['d1.mid','MID del deck 2'],['d1.low','LOW del deck 2'],['d1.filter','FILTER (CFX) del deck 2'],['d1.vol','Fader de volumen del deck 2'],['xf','Crossfader']];
 /* Mapa de fábrica de la DDJ-FLX4 / DDJ-400 (mensajes MIDI de Pioneer). Si algo no responde, "Aprender controles" lo corrige. */
