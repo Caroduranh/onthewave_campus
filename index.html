@@ -642,6 +642,8 @@ async function teacherHome(){
 }
 
 /* ---------------- PROFE: curso ---------------- */
+const HAS_TEMAS = t => /dj desde cero|campus/i.test(t || '');
+const CAMPUS_ONLY = t => /campus/i.test(t || '') && !/dj desde cero/i.test(t || '');
 async function teacherCourse(id, tab){
   const [course, assignments, enrolls, profiles] = await Promise.all([api.course(id), api.assignments(id), api.enrollments(id), api.profiles()]);
   const msgs = await api.messages({assignment_ids: assignments.map(a => a.id)});
@@ -652,7 +654,7 @@ async function teacherCourse(id, tab){
     <h1 style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:${esc(course.color)}"></span>${esc(course.title)}</h1>
     <p class="sub">${esc(course.description)} ${course.archived ? '<span class="badge">Archivado</span>' : ''}</p>
     <div class="actions" style="margin-top:0"><button class="btn small" data-act="edit-course">Editar curso</button></div>
-    <nav class="tabs"><a href="#/curso/${id}" class="${tab==='tareas'?'on':''}">Tareas</a><a href="#/curso/${id}/clases" class="${tab==='clases'?'on':''}">Clases y asistencia</a>${/dj desde cero/i.test(course.title) ? `<a href="#/curso/${id}/tematicas" class="${tab==='tematicas'?'on':''}">Temáticas</a>` : ''}<a href="#/curso/${id}/estudiantes" class="${tab==='estudiantes'?'on':''}">Estudiantes (${enrolls.length})</a></nav>`;
+    <nav class="tabs"><a href="#/curso/${id}" class="${tab==='tareas'?'on':''}">Tareas</a><a href="#/curso/${id}/clases" class="${tab==='clases'?'on':''}">Clases y asistencia</a>${HAS_TEMAS(course.title) ? `<a href="#/curso/${id}/tematicas" class="${tab==='tematicas'?'on':''}">Temáticas</a>` : ''}<a href="#/curso/${id}/estudiantes" class="${tab==='estudiantes'?'on':''}">Estudiantes (${enrolls.length})</a></nav>`;
 
   if (tab === 'clases'){
     const [sessions] = await Promise.all([api.sessions(id), staffList()]);
@@ -966,10 +968,10 @@ async function studentCourse(id){
   return `<div class="crumb"><a href="#/">${T('Inicio', 'Home')}</a> / ${T('Curso', 'Course')}</div>${coverDiv(course.image_url, 'course-cover')}
   <h1 style="display:flex;align-items:center;gap:10px"><span style="width:12px;height:12px;border-radius:50%;background:${esc(course.color)}"></span>${esc(course.title)}</h1>
   <p class="sub">${esc(course.description)}</p>
-  ${/dj desde cero/i.test(course.title) ? `<h2>${T('Temáticas interactivas', 'Interactive topics')}</h2><div class="list"><a class="row" href="temas.html?c=${course.id}"><div class="grow"><b>🎛️ ${T('Temáticas del curso', 'Course topics')}</b><div class="meta">${T('Resumen de cada tema, práctica interactiva y repaso. Puedes conectar tu controladora.', 'Summary of each topic, interactive practice and review. You can plug in your controller.')}</div></div><span class="badge">${T('Abrir', 'Open')}</span></a></div>` : ''}
+  ${HAS_TEMAS(course.title) ? `<h2>${T('Temáticas interactivas', 'Interactive topics')}</h2><div class="list"><a class="row" href="temas.html?c=${course.id}"><div class="grow"><b>🎛️ ${T('Temáticas del curso', 'Course topics')}</b><div class="meta">${T('Resumen de cada tema, práctica interactiva y repaso. Puedes conectar tu controladora.', 'Summary of each topic, interactive practice and review. You can plug in your controller.')}</div></div><span class="badge">${T('Abrir', 'Open')}</span></a></div>` : ''}
   ${assignments.length ? Object.keys(weeks).sort((a, b) => a - b).map(w => `<div class="week">${T('Semana', 'Week')} ${w}</div><div class="list">${weeks[w].map(a => `
     <a class="row" href="#/tarea/${a.id}"><div class="grow"><b>${esc(clsTitle(a.title))}</b><div class="meta">${a.due_date ? T('Entrega: ', 'Due: ') + fmtDate(a.due_date) : T('Sin fecha límite', 'No due date')}</div></div>${badge(a)}</a>`).join('')}</div>`).join('')
-    : `<div class="empty">${T('Tu profe aún no ha publicado tareas en este curso.', 'Your teacher hasn’t posted any assignments in this course yet.')}</div>`}
+    : CAMPUS_ONLY(course.title) ? '' : `<div class="empty">${T('Tu profe aún no ha publicado tareas en este curso.', 'Your teacher hasn’t posted any assignments in this course yet.')}</div>`}
   ${classesHtml}`;
 }
 
