@@ -223,6 +223,9 @@ const fmtDate = d => d ? new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocal
 const fmtWhen = ts => new Date(ts).toLocaleString(LOC(), {day:'numeric', month:'short', hour:'numeric', minute:'2-digit'});
 const ytIds = s => [...new Set([...String(s || '').matchAll(/(?:youtube\.com\/(?:watch\?\S*?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/g)].map(m => m[1]))];
 const ytEmbed = id => `<div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${id}" title="YouTube video" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+// Teléfono: deja solo dígitos con + al inicio. 10 dígitos sin código de país = EE. UU. (+1).
+const normPhone = v => { const raw = String(v || '').trim(); let d = raw.replace(/\D/g, '');
+  if (!d) return ''; if (!raw.startsWith('+') && d.length === 10) d = '1' + d; return d.length >= 8 && d.length <= 15 ? '+' + d : ''; };
 const normCode = c => { c = String(c || '').toUpperCase().replace(/\s+/g, ''); return /^[A-Z0-9]{6}$/.test(c) ? 'OTW-' + c : c; };
 const coverUrl = u => esc(encodeURI(String(u || '').trim()).replace(/'/g, '%27'));
 const coverDiv = (u, cls) => u ? `<div class="${cls}" style="background-image:url('${coverUrl(u)}')"></div>` : '';
@@ -257,6 +260,7 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add
 function errMsg(e){
   const m = (e && (e.message || e.error_description)) || String(e);
   if (/OTW_INVALID_CODE|Database error saving new user/i.test(m)) return T('Necesitas un código de inscripción válido. Pídeselo a tu profe.', 'You need a valid enrollment code. Ask your teacher for it.');
+  if (/OTW_BAD_PHONE/.test(m)) return T('Escribe un celular válido, con código de país (ej. +1 917 555 1234).', 'Enter a valid phone number with country code (e.g. +1 917 555 1234).');
   if (/Invalid login/i.test(m)) return T('Email o contraseña incorrectos.', 'Wrong email or password.');
   if (/Email not confirmed/i.test(m)) return T('Primero confirma tu email (revisa tu bandeja de entrada).', 'Please confirm your email first (check your inbox).');
   if (/already registered/i.test(m)) return T('Ese email ya tiene cuenta. Inicia sesión.', 'That email already has an account. Please log in.');
@@ -277,7 +281,7 @@ function supabaseApi(){
   return {
     onAuth(cb){ sb.auth.onAuthStateChange((ev, session) => setTimeout(() => cb(ev, session?.user || null), 0)); },
     signIn: (email, password) => q(sb.auth.signInWithPassword({email, password})),
-    signUp: (email, password, full_name, join_code) => q(sb.auth.signUp({email, password, options:{data:{full_name, join_code}, emailRedirectTo: baseUrl()}})),
+    signUp: (email, password, full_name, join_code, phone) => q(sb.auth.signUp({email, password, options:{data:{full_name, join_code, phone}, emailRedirectTo: baseUrl()}})),
     checkJoinCode: code => q(sb.rpc('check_join_code', {p_code: code})),
     // Invitación: crea la cuenta del estudiante (ya inscrito por email) y le llega un correo de On the Wave
     async inviteStudent(email, course_title){
@@ -293,6 +297,7 @@ function supabaseApi(){
     signOut: () => sb.auth.signOut(),
     profile: id => q(sb.from('profiles').select('*').eq('id', id).single()),
     updateName: (id, full_name) => q(sb.from('profiles').update({full_name}).eq('id', id)),
+    updateProfile: (id, fields) => q(sb.from('profiles').update(fields).eq('id', id)),
     profiles: () => q(sb.from('profiles').select('*')),
     courses: () => q(sb.from('courses').select('*').order('created_at')),
     saveCourse: c => save('courses', c, ['title','description','color','archived','join_code','join_enabled','image_url']),
@@ -419,6 +424,7 @@ function demoApi(){
     signOut: async () => toast('En el modo demo no se cierra sesión'),
     profile: id => wait(P.find(p => p.id === id)),
     updateName: (id, n) => { P.find(p => p.id === id).full_name = n; return wait(null); },
+    updateProfile: (id, f) => { Object.assign(P.find(p => p.id === id), f); return wait(null); },
     profiles: () => wait(me.role === 'teacher' ? P : [me]),
     courses: () => wait(mine()),
     course: id => wait(mine().find(c => c.id === id)),
@@ -542,7 +548,8 @@ function authView(){
     <p class="sub">${m === 'signup' ? T('Crea tu cuenta de estudiante', 'Create your student account') : m === 'reset' ? T('Recupera tu contraseña', 'Reset your password') : T('Entra a tu campus', 'Log in to your campus')}</p>
     <form class="card" id="auth-form">
       ${m === 'signup' ? `<label>${T('Código de inscripción', 'Enrollment code')}</label><input type="text" name="code" value="${esc(S.code)}" placeholder="OTW-XXXXXX" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px">
-        <label>${T('Nombre completo', 'Full name')}</label><input type="text" name="name" required autocomplete="name">` : ''}
+        <label>${T('Nombre completo', 'Full name')}</label><input type="text" name="name" required autocomplete="name">
+        <label>${T('Celular (WhatsApp)', 'Phone (WhatsApp)')}</label><input type="tel" name="phone" required autocomplete="tel" inputmode="tel" placeholder="+1 917 555 1234">` : ''}
       <label>Email</label><input type="email" name="email" required autocomplete="email">
       ${m !== 'reset' ? `<label>${T('Contraseña', 'Password')}</label><input type="password" name="password" required minlength="6" autocomplete="${m==='signup'?'new-password':'current-password'}">` : ''}
       ${m === 'signup' ? `<p class="note">${T('El código te lo da tu profe al inscribirte. El campus es solo para estudiantes de On the Wave.', 'Your teacher gives you the code when you enroll. The campus is only for On the Wave students.')}</p>` : ''}
@@ -567,7 +574,9 @@ function bindAuth(){
       else if (S.authMode === 'signup') {
         const code = normCode(f.get('code'));
         if (code && !(await api.checkJoinCode(code))) throw new Error('OTW_INVALID_CODE');
-        const r = await api.signUp(email, f.get('password'), String(f.get('name')).trim(), code || undefined);
+        const phone = normPhone(f.get('phone'));
+        if (!phone) throw new Error('OTW_BAD_PHONE');
+        const r = await api.signUp(email, f.get('password'), String(f.get('name')).trim(), code || undefined, phone);
         if (!r.session) { err.style.color = 'var(--ok)'; err.textContent = T('¡Listo! Te enviamos un email para confirmar tu cuenta. Ábrelo y luego inicia sesión.', 'Done! We sent you an email to confirm your account. Open it, then log in.'); }
       } else {
         await api.resetPassword(email);
@@ -583,15 +592,17 @@ function welcomeView(){
     <p class="sub">${course ? T(`Ya estás inscrit@ en <b>${esc(course)}</b>. `, `You’re enrolled in <b>${esc(course)}</b>. `) : ''}${T('Crea tu contraseña para entrar al campus cuando quieras.', 'Create your password to log in to the campus anytime.')}</p>
     <form class="card" id="wel-form">
       <label>${T('Tu nombre completo', 'Your full name')}</label><input type="text" name="n" required autocomplete="name" value="${esc(S.profile?.full_name || '')}">
+      <label>${T('Celular (WhatsApp)', 'Phone (WhatsApp)')}</label><input type="tel" name="ph" required autocomplete="tel" inputmode="tel" placeholder="+1 917 555 1234" value="${esc(S.profile?.phone || '')}">
       <label>${T('Crea una contraseña', 'Create a password')}</label><input type="password" name="p" minlength="6" required autocomplete="new-password">
       <div class="actions"><button class="btn primary" style="width:100%">${T('Entrar al campus', 'Go to the campus')}</button></div><div class="error" id="wel-err"></div></form></div>`;
 }
 function bindWelcome(){
   $('#wel-form').onsubmit = async e => {
-    e.preventDefault(); const f = new FormData(e.target), n = String(f.get('n')).trim();
+    e.preventDefault(); const f = new FormData(e.target), n = String(f.get('n')).trim(), ph = normPhone(f.get('ph'));
     try {
+      if (!ph) throw new Error('OTW_BAD_PHONE');
       await api.finishInvite(f.get('p'), n);
-      if (S.profile) { await api.updateName(S.user.id, n).catch(() => {}); S.profile.full_name = n; }
+      if (S.profile) { await api.updateProfile(S.user.id, {full_name: n, phone: ph}).catch(() => {}); S.profile.full_name = n; S.profile.phone = ph; }
       S.user.user_metadata = {...S.user.user_metadata, needs_password: false};
       location.hash = '#/'; render();
     } catch (x) { $('#wel-err').textContent = errMsg(x); }
@@ -612,7 +623,8 @@ function bindRecovery(){
 function profileView(){
   return `<h1>${T('Mi perfil', 'My profile')}</h1><p class="sub">${esc(S.profile.email)}</p>
   <form class="card" id="name-form"><label>${T('Nombre', 'Name')}</label><input type="text" name="n" value="${esc(S.profile.full_name)}" required>
-    <div class="actions"><button class="btn primary">${T('Guardar nombre', 'Save name')}</button></div></form>
+    <label>${T('Celular (WhatsApp)', 'Phone (WhatsApp)')}</label><input type="tel" name="ph" value="${esc(S.profile.phone || '')}" autocomplete="tel" inputmode="tel" placeholder="+1 917 555 1234">
+    <div class="actions"><button class="btn primary">${T('Guardar', 'Save')}</button></div></form>
   <form class="card" id="pass-form" style="margin-top:12px"><label>${T('Nueva contraseña', 'New password')}</label><input type="password" name="p" minlength="6" required autocomplete="new-password">
     <div class="actions"><button class="btn">${T('Cambiar contraseña', 'Change password')}</button></div></form>
   ${isTeacher() ? '' : `<form class="card" style="margin-top:12px"><label style="margin-top:0">Idioma · Language</label>
@@ -1174,8 +1186,10 @@ async function threadView(aid, sid){
 const PAGE = {};
 function bindPage(){
   document.querySelectorAll('[data-act]').forEach(el => el.onclick = e => { e.preventDefault(); actions[el.dataset.act]?.(el.dataset.id, el); });
-  const nf = $('#name-form'); if (nf) nf.onsubmit = async e => { e.preventDefault(); const n = new FormData(nf).get('n').trim();
-    await api.updateName(S.user.id, n); S.profile.full_name = n; toast(T('Nombre guardado', 'Name saved')); render(); };
+  const nf = $('#name-form'); if (nf) nf.onsubmit = async e => { e.preventDefault(); const fd = new FormData(nf), n = String(fd.get('n')).trim(), raw = String(fd.get('ph') || '').trim(), ph = normPhone(raw);
+    if (raw && !ph) { toast(errMsg(new Error('OTW_BAD_PHONE'))); return; }
+    try { await api.updateProfile(S.user.id, {full_name: n, phone: ph || null}); S.profile.full_name = n; S.profile.phone = ph || null; toast(T('Datos guardados', 'Saved')); render(); }
+    catch (x) { toast(errMsg(x)); } };
   const pf = $('#pass-form'); if (pf) pf.onsubmit = async e => { e.preventDefault();
     try { await api.updatePassword(new FormData(pf).get('p')); pf.reset(); toast(T('Contraseña actualizada', 'Password updated')); } catch (x) { toast(errMsg(x)); } };
   const jf = $('#join-form'); if (jf) jf.onsubmit = async e => { e.preventDefault();
