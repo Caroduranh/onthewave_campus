@@ -173,6 +173,15 @@
   .stu-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
   .stu-tools input{flex:1;min-width:200px;margin:0}
   .stu-tools + .chips{margin-bottom:14px}
+  .zoho-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:0 0 12px}
+  .zoho-bar .spacer{flex:1}
+  .inv-cell{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:150px}
+  .inv-cell a.inv{font-size:12.5px;white-space:nowrap;text-decoration:none}
+  .badge.late{background:rgba(200,32,42,.18);color:#ff8a8f}
+  .btn.sm{padding:5px 10px;font-size:12.5px}
+  label.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:400}
+  label.chk input{width:auto;margin:0}
+  .inv-sum{margin-top:10px;font-size:13.5px;color:var(--muted)}
   .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
   table.tbl{width:100%;border-collapse:collapse;font-size:14px}
   .tbl th,.tbl td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
@@ -298,6 +307,13 @@ function supabaseApi(){
     profile: id => q(sb.from('profiles').select('*').eq('id', id).single()),
     updateName: (id, full_name) => q(sb.from('profiles').update({full_name}).eq('id', id)),
     updateProfile: (id, fields) => q(sb.from('profiles').update(fields).eq('id', id)),
+    invoices: () => q(sb.from('invoices').select('*').order('created_at', {ascending: false})),
+    zoho: async (action, payload = {}) => {
+      const {data, error} = await sb.functions.invoke('zoho-invoice', {body: {action, ...payload}});
+      if (error) { let m = error.message; try { const j = await error.context.json(); if (j?.error) m = j.error; } catch (_) {} throw new Error(m); }
+      if (data?.error) throw new Error(data.error);
+      return data;
+    },
     profiles: () => q(sb.from('profiles').select('*')),
     courses: () => q(sb.from('courses').select('*').order('created_at')),
     saveCourse: c => save('courses', c, ['title','description','color','archived','join_code','join_enabled','image_url']),
@@ -425,6 +441,8 @@ function demoApi(){
     profile: id => wait(P.find(p => p.id === id)),
     updateName: (id, n) => { P.find(p => p.id === id).full_name = n; return wait(null); },
     updateProfile: (id, f) => { Object.assign(P.find(p => p.id === id), f); return wait(null); },
+    invoices: () => wait([]),
+    zoho: async action => { if (action === 'status') return {configured: false, connected: false}; throw new Error('En el modo demo no hay conexión con Zoho'); },
     profiles: () => wait(me.role === 'teacher' ? P : [me]),
     courses: () => wait(mine()),
     course: id => wait(mine().find(c => c.id === id)),
@@ -499,7 +517,7 @@ async function render(){
   if (S.user.user_metadata?.needs_password) { app.innerHTML = shell(welcomeView()); bindWelcome(); return; }
   if (!S.profile) { app.innerHTML = shell(`<div class="empty">${T('No encontramos tu perfil. Si acabas de configurar la base de datos, cierra sesión y vuelve a registrarte.', 'We couldn’t find your profile. Please log out and sign up again.')}</div>`); bindShell(); return; }
   app.innerHTML = shell(`<p class="note" style="margin-top:24px">${T('Cargando…', 'Loading…')}</p>`); bindShell();
-  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const parts = location.hash.split('?')[0].replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   let html;
   try {
     if (parts[0] === 'curso' && parts[2] === 'clase' && parts[3] && isTeacher()) html = await attendanceView(parts[1], parts[3]);
@@ -916,8 +934,9 @@ async function calendarView(startStr){
 }
 
 /* ---------------- PROFE: base de datos de estudiantes ---------------- */
-async function studentsDbRows(){
+async function studentsDbRows(invoices = []){
   const [profiles, courses, enrolls] = await Promise.all([api.profiles(), api.courses(), api.allEnrollments()]);
+  const invBy = groupBy(invoices, i => (i.student_email || '').toLowerCase());
   const cById = Object.fromEntries(courses.map(c => [c.id, c]));
   const staff = new Set(profiles.filter(p => p.role === 'teacher').map(p => (p.email || '').toLowerCase()));
   const byEmail = {};
@@ -931,12 +950,34 @@ async function studentsDbRows(){
     return { name: p?.full_name || '', email: p?.email || email, phone: p?.phone || '',
       type: paid.length ? 'Curso' : (cs.length ? 'Solo campus' : 'Sin curso'),
       courses: cs.map(c => c.title).join(', '), courseIds: cs.map(c => c.id),
-      account: p ? 'Sí' : 'No', created: fmt(p?.created_at), since: fmt(first),
+      account: p ? 'Sí' : 'No', created: fmt(p?.created_at), since: fmt(first), invoices: invBy[email] || [],
       sortKey: (p?.full_name || email).toLowerCase() };
   }).sort((a, b) => a.sortKey.localeCompare(b.sortKey));
 }
+const INV_ST = {draft: ['Borrador', ''], sent: ['Enviada', 'new'], viewed: ['Vista', 'new'], unpaid: ['Pendiente', 'new'], overdue: ['Vencida', 'late'],
+  partially_paid: ['Pago parcial', 'new'], paid: ['Pagada', 'ok'], void: ['Anulada', '']};
+const money = n => '$' + Number(n || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 2});
+const invLabel = i => (INV_ST[i.status] || [i.status || '—'])[0];
+const invLink = i => i.url || `https://invoice.zoho.com/app#/invoices/${encodeURIComponent(i.zoho_invoice_id)}`;
+function invCell(r){
+  const pills = r.invoices.slice(0, 3).map(i => { const [lbl, cls] = INV_ST[i.status] || [i.status || '—', ''];
+    return `<a class="inv" href="${esc(invLink(i))}" target="_blank" rel="noopener" title="${esc(i.item || '')}"><span class="badge ${cls}">${esc(lbl)}</span> ${esc(i.number || '')}${Number(i.balance) > 0 && i.status !== 'void' ? ` · debe ${money(i.balance)}` : ''}</a>`; }).join('');
+  const more = r.invoices.length > 3 ? `<span class="note">+${r.invoices.length - 3} más</span>` : '';
+  const btn = PAGE.zoho?.connected ? `<button class="btn sm" data-act="inv-new" data-id="${esc(r.email)}">🧾 Facturar</button>` : '';
+  return `<div class="inv-cell">${pills}${more}${btn}</div>`;
+}
+function zohoBar(z){
+  if (!z) return `<div class="zoho-bar"><b>🧾 Facturación con Zoho</b><span class="note">No se pudo revisar la conexión. Recarga la página.</span></div>`;
+  if (!z.configured) return `<div class="zoho-bar"><b>🧾 Facturación con Zoho</b><span class="note">Falta conectar las llaves de Zoho en Supabase.</span></div>`;
+  if (!z.connected) return `<div class="zoho-bar"><b>🧾 Facturación con Zoho</b><span class="note">Conecta tu Zoho Invoice para facturar desde aquí.</span><span class="spacer"></span><button class="btn primary sm" data-act="zoho-connect">Conectar Zoho</button></div>`;
+  return `<div class="zoho-bar"><b>🧾 Zoho conectado</b><span class="note">${esc(z.org || 'Zoho Invoice')}</span><span class="spacer"></span><button class="btn sm" data-act="zoho-sync">↻ Actualizar pagos</button></div>`;
+}
 async function studentsDbView(){
-  const [rows, courses] = await Promise.all([studentsDbRows(), api.courses()]);
+  const hq = new URLSearchParams(location.hash.split('?')[1] || '');
+  if (hq.get('zoho')) { toast(hq.get('zoho') === 'ok' ? '¡Zoho conectado!' : 'No se pudo conectar Zoho. Intenta de nuevo.'); history.replaceState(null, '', location.pathname + location.search + '#/estudiantes'); }
+  const [zoho, invoices] = await Promise.all([api.zoho('status').catch(() => null), api.invoices().catch(() => [])]);
+  PAGE.zoho = zoho;
+  const [rows, courses] = await Promise.all([studentsDbRows(invoices), api.courses()]);
   PAGE.students = rows;
   const hasPhone = rows.some(r => r.phone);
   const flt = S.stuCourse || '';
@@ -948,14 +989,15 @@ async function studentsDbView(){
     ${hasPhone ? `<td>${r.phone ? `<a href="https://wa.me/${esc(r.phone.replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(r.phone)}</a>` : '—'}</td>` : ''}
     <td>${r.type === 'Curso' ? '<span class="badge ok">Curso</span>' : r.type === 'Solo campus' ? '<span class="badge">Solo campus</span>' : '<span class="badge">Sin curso</span>'}</td>
     <td class="wrap">${esc(r.courses || '—')}</td><td>${r.account === 'Sí' ? 'Sí' : '<span class="badge new">Aún sin cuenta</span>'}</td>
-    <td>${esc(r.created || '—')}</td><td>${esc(r.since || '—')}</td></tr>`;
+    <td>${esc(r.created || '—')}</td><td>${esc(r.since || '—')}</td><td>${invCell(r)}</td></tr>`;
   return `<div class="crumb"><a href="#/">Inicio</a> / Estudiantes</div><h1>Base de datos de estudiantes</h1>
   <p class="sub">${rows.length} estudiantes · ${nCurso} con curso · ${nCampus} solo campus · ${nNo} aún sin cuenta. Solo las profes ven esta página.</p>
+  ${zohoBar(zoho)}
   <div class="stu-tools"><input id="stu-search" type="search" placeholder="Buscar por nombre, email o curso…" autocomplete="off">
     <button class="btn primary" data-act="stu-export">⬇ Exportar a Excel</button></div>
   <div class="chips"><button class="chip${!flt ? ' on' : ''}" data-act="stu-filter" data-id="">Todos</button>${active.map(c =>
     `<button class="chip${flt === c.id ? ' on' : ''}" data-act="stu-filter" data-id="${esc(c.id)}"><i style="background:${esc(c.color)}"></i>${esc(c.title)}</button>`).join('')}</div>
-  ${shown.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nombre</th><th>Email</th>${hasPhone ? '<th>Teléfono</th>' : ''}<th>Acceso</th><th>Curso(s)</th><th>Cuenta</th><th>Cuenta creada</th><th>Inscrito desde</th></tr></thead>
+  ${shown.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nombre</th><th>Email</th>${hasPhone ? '<th>Teléfono</th>' : ''}<th>Acceso</th><th>Curso(s)</th><th>Cuenta</th><th>Cuenta creada</th><th>Inscrito desde</th><th>Facturas</th></tr></thead>
     <tbody id="stu-body">${shown.map(tr).join('')}</tbody></table></div>
     <p class="note" id="stu-count" style="margin-top:8px">${shown.length} de ${rows.length}</p>` : '<div class="empty">No hay estudiantes en este filtro.</div>'}`;
 }
@@ -967,12 +1009,14 @@ function loadXLSX(){
 async function exportStudents(){
   const flt = S.stuCourse || '', q = ($('#stu-search')?.value || '').trim().toLowerCase();
   const rows = (PAGE.students || []).filter(r => (!flt || r.courseIds.includes(flt)) && (!q || (r.name + ' ' + r.email + ' ' + r.phone + ' ' + r.courses).toLowerCase().includes(q)));
-  const data = rows.map(r => ({'Nombre': r.name, 'Email': r.email, 'Teléfono': r.phone, 'Acceso': r.type, 'Curso(s)': r.courses, '¿Tiene cuenta?': r.account, 'Cuenta creada': r.created, 'Inscrito desde': r.since}));
+  const data = rows.map(r => ({'Nombre': r.name, 'Email': r.email, 'Teléfono': r.phone, 'Acceso': r.type, 'Curso(s)': r.courses, '¿Tiene cuenta?': r.account, 'Cuenta creada': r.created, 'Inscrito desde': r.since,
+    'Facturas': r.invoices.map(i => `${i.number || ''} ${invLabel(i)} ${money(i.total)}`).join('; '),
+    'Saldo pendiente': r.invoices.filter(i => i.status !== 'void').reduce((t, i) => t + Number(i.balance || 0), 0)}));
   const stamp = new Date().toISOString().slice(0, 10);
   try {
     const X = await loadXLSX();
     const ws = X.utils.json_to_sheet(data);
-    ws['!cols'] = [{wch: 26}, {wch: 32}, {wch: 16}, {wch: 12}, {wch: 48}, {wch: 14}, {wch: 14}, {wch: 14}];
+    ws['!cols'] = [{wch: 26}, {wch: 32}, {wch: 16}, {wch: 12}, {wch: 48}, {wch: 14}, {wch: 14}, {wch: 14}, {wch: 40}, {wch: 14}];
     const wb = X.utils.book_new(); X.utils.book_append_sheet(wb, ws, 'Estudiantes');
     X.writeFile(wb, `Estudiantes On the Wave ${stamp}.xlsx`);
   } catch (e) {
@@ -1252,6 +1296,43 @@ function modal(html, onMount){
   onMount(root.querySelector('.modal'), close);
 }
 
+async function invoiceForm(email){
+  const r = (PAGE.students || []).find(x => x.email === email); if (!r) return;
+  modal(`<h2>Nueva factura</h2><p class="note">Cargando tus productos de Zoho…</p>`, () => {});
+  let items = [];
+  try { items = (await api.zoho('items')).items || []; } catch (x) { $('#modal-root').innerHTML = ''; toast(errMsg(x)); return; }
+  const opt = i => `<option value="${esc(i.id)}">${esc(i.name)} · ${money(i.rate)}</option>`;
+  modal(`<h2>Nueva factura</h2>
+    <p class="sub" style="margin-bottom:6px"><b>${esc(r.name || r.email)}</b> · ${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''}</p>
+    <form id="invf">
+      <label>Producto (de tu Zoho)</label><select name="item" required><option value="">Elige…</option>${items.map(opt).join('')}</select>
+      <label>Descripción en la factura</label><textarea name="desc" style="min-height:60px"></textarea>
+      <div class="fgrid">
+        <div><label>Valor (USD)</label><input type="number" name="rate" min="1" step="0.01" required></div>
+        <div><label>Ya pagó</label><input type="number" name="paid" min="0" step="0.01" value="0"></div>
+        <div><label>¿Cómo pagó?</label><select name="mode"><option value="creditcard">Tarjeta / Stripe</option><option value="banktransfer">Zelle / transferencia</option><option value="cash">Efectivo</option></select></div></div>
+      <label class="chk"><input type="checkbox" name="send" checked> Enviar la factura por email al estudiante</label>
+      <div class="inv-sum" id="inv-sum"></div>
+      <div class="actions"><button class="btn primary" id="inv-go">Crear factura</button><button type="button" class="btn" data-close>Cancelar</button></div>
+      <div class="error" id="inv-err"></div></form>`,
+  (m, close) => {
+    const f = m.querySelector('#invf'), sum = m.querySelector('#inv-sum');
+    const upd = () => { const it = items.find(i => i.id === f.item.value), rate = +f.rate.value || 0, paid = Math.min(+f.paid.value || 0, rate);
+      sum.innerHTML = it && rate ? `Se crea en Zoho: <b>${esc(it.name)}</b> por <b>${money(rate)}</b>${paid ? ` · pagado ${money(paid)} · saldo <b>${money(rate - paid)}</b>` : ''}${f.send.checked ? ` · se envía a ${esc(r.email)}` : ' · queda sin enviar'}.` : ''; };
+    f.item.onchange = () => { const it = items.find(i => i.id === f.item.value); if (it) { f.rate.value = it.rate; f.desc.value = it.description || ''; } upd(); };
+    f.oninput = upd;
+    f.onsubmit = async e => { e.preventDefault();
+      const it = items.find(i => i.id === f.item.value), btn = m.querySelector('#inv-go'), err = m.querySelector('#inv-err');
+      btn.disabled = true; btn.textContent = 'Creando…'; err.textContent = '';
+      try {
+        const {invoice} = await api.zoho('create', {email: r.email, name: r.name, phone: r.phone, item_id: it?.id, item_name: it?.name,
+          rate: +f.rate.value, description: f.desc.value.trim(), paid: +f.paid.value || 0, paid_mode: f.mode.value, send: f.send.checked});
+        close(); toast(`Factura ${invoice.number || ''} creada${f.send.checked ? ' y enviada' : ''}`); render();
+      } catch (x) { err.textContent = errMsg(x); btn.disabled = false; btn.textContent = 'Crear factura'; }
+    };
+  });
+}
+
 function courseForm(c = {}){
   let color = c.color || COLORS[0];
   modal(`<h2>${c.id ? 'Editar curso' : 'Nuevo curso'}</h2><form id="cf">
@@ -1344,6 +1425,10 @@ const actions = {
   'cal-filter': email => { S.calTeacher = email || ''; render(); },
   'stu-filter': id => { S.stuCourse = id || ''; render(); },
   'stu-export': () => exportStudents(),
+  'inv-new': id => invoiceForm(id),
+  'zoho-connect': async () => { try { const {url} = await api.zoho('start'); location.href = url; } catch (x) { toast(errMsg(x)); } },
+  'zoho-sync': async (_, el) => { el.disabled = true; el.textContent = 'Actualizando…';
+    try { await api.zoho('sync'); toast('Pagos actualizados desde Zoho'); render(); } catch (x) { toast(errMsg(x)); el.disabled = false; el.textContent = '↻ Actualizar pagos'; } },
   'all-present': async () => { const boxes = [...document.querySelectorAll('.att')];
     for (const box of boxes) { box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.st === 'present'));
       await api.setAttendance(PAGE.session.id, box.dataset.email, 'present'); }
